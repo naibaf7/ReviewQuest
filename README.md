@@ -1,14 +1,22 @@
 # ReviewQuest
 
-Guided, AI-assisted code review inside VS Code and Grok Build, the editor formerly called Cursor. ReviewQuest reads a whole pull request, groups its changes into short quests, and walks you through them. The code opens in your normal editor, and the panel on the right explains it, points at what deserves a closer look, and lets you question the agent.
+Guided, AI-assisted code review inside VS Code and Grok Build, the editor formerly called Cursor. ReviewQuest reads a whole pull request, groups its changes into short quests, and walks you through them. The code opens in your normal editor, and the panel on the right explains it, points at what deserves a closer look, and lets you question the agent. Grok Build reserves the right side bar for its own agent, so there the panel opens as a tab to the right of your code.
+
+![A chunk in the editor with its changes and a likely bug highlighted, a draft comment below the line, and the review panel on the right](docs/chunk.png)
 
 ## Install
+
+Building the package needs Node.js 22 or later. The same package works in VS Code (1.106 or later) and in Grok Build.
 
 ```sh
 npm install
 npm run package
-code --install-extension reviewquest.vsix     # or: grok-build --install-extension reviewquest.vsix
+code --install-extension reviewquest.vsix --force     # or: grok-build --install-extension reviewquest.vsix --force
 ```
+
+Run **Developer: Reload Window** afterwards, also after every update. If the repository's folder opens in Restricted Mode, trust it first: ReviewQuest runs git and an agent in it, so it stays off until then.
+
+With WSL, SSH or a dev container, ReviewQuest runs next to the code. Install it from a terminal in that window, and have git, the agent CLI and its login there too.
 
 You need git, plus at least one agent CLI that is logged in:
 
@@ -19,26 +27,48 @@ You need git, plus at least one agent CLI that is logged in:
 
 The Grok Build editor does not come with `grok`. Install it from [docs.grok.com/build](https://docs.grok.com/build), or turn an existing Cursor CLI into it with `cursor-agent update --channel grok`.
 
-To post reviews, sign in to GitHub when the editor asks. `GITHUB_TOKEN` and the `gh` CLI's login are used if they are available.
+If you are not logged in to the agent yet, run **ReviewQuest: Log In to the Agent CLI** from the command palette. For pull requests, sign in to GitHub when the editor asks. `GITHUB_TOKEN` and the `gh` CLI's login are used if they are available.
 
 ## Review a pull request
 
-1. Click the ReviewQuest icon in the activity bar on the left. Review the branch you have checked out, or pick a PR from a list. The same actions are in the command palette. Without a PR, you choose between the changes since your main branch, the latest commit, the whole project, or a comparison with any other branch or commit. Branches are compared with the commit where they split off, as on GitHub, so newer work on main never shows up in the review. A repository with a single commit is reviewed in full. Without a PR, you can review a local branch against any base.
+1. Click the ReviewQuest icon in the activity bar on the left. Choose the agent, model and effort, then review the branch you have checked out or pick a PR from a list.
 2. Read the intent and overview, then start the first quest. Each quest is a handful of chunks that belong together.
-3. Chunks are numbered through the whole review. The number is the same in the panel and in the editor, where a frame marks the chunk you are on. For each chunk, open the marked spots, ask questions, and draft comments. A comment goes on the line named above the box; click or select lines of the chunk in the editor to move it. For removed lines, switch to the diff and select them on the left. Mark it **Looks good** or **Flag** it.
-4. Finish with a summary and verdict, and post everything to GitHub as one review, with each comment on its own line. **Draft comments from findings** turns the bugs and risks the agent marked into drafts for you to check. Nothing is posted before you confirm.
+3. Go through the chunks. The panel explains each one, marks spots that deserve a closer look, and has a chat with the agent. Mark the chunk **Looks good** or **Flag** it.
+4. Click **Finish review**, add a summary and a verdict, and post everything to GitHub as one review, with each comment on its own line. Nothing is posted before you confirm.
+
+Chunks are numbered through the whole review. The number is the same in the panel and in the editor, where a frame marks the chunk you are on.
+
+| Start or continue | Pick a quest | Finish and post |
+| --- | --- | --- |
+| ![The panel behind the ReviewQuest icon, with the current review, agent, model, effort and settings](docs/start.png) | ![The overview, with points to watch out for and the list of quests](docs/quests.png) | ![The finish page, with the summary, verdict and Post to GitHub button](docs/finish.png) |
+
+### Without a pull request
+
+You choose between the changes since your main branch, the latest commit, the whole project, or a comparison with any other branch or commit. Branches are compared with the commit where they split off, as on GitHub, so newer work on main never shows up in the review. A repository with a single commit is reviewed in full. The finished review is kept locally, and **Copy as Markdown** lets you share it.
+
+### Draft comments
+
+A comment goes on the line named above the comment box. Click or select lines of the current chunk in the editor to move it. For removed lines, switch to the diff and select them on the left, which needs two columns. Comments on removed lines appear where those lines used to be.
+
+**Write it for me** words a comment from your notes and the discussion. On the finish page, **Draft comments from findings** turns the bugs and risks the agent marked into drafts for you to check. It covers the quests the agent has looked into so far, which are the ones you opened and usually the next one.
+
+### Editor or diff
+
+Chunks open in the regular editor. **Show as diff** switches to the diff view, which uses one column when the editor is narrower than 900 pixels. **Always two columns in diffs**, behind the ReviewQuest icon, prevents that: while you review in the diff view it turns off `diffEditor.useInlineViewWhenSpaceIsLimited` in your user settings, and puts it back afterwards.
+
+![The same review in the diff view, with two columns](docs/diff.png)
 
 ### Discuss on GitHub from the editor
 
 Open review threads show up on their lines in the editor and in the panel, along with the PR's conversation. You can reply and resolve threads in both places. Replies are posted right away, under your account; they are not part of the review you are drafting. New comments are fetched every minute and a half while the window is active, when you come back to it, and with **Refresh**.
 
-When the author pushes changes, start again: chunks you cleared that have not changed are skipped, even after a rebase. If you reviewed the PR elsewhere, your last review on GitHub is the starting point.
+### Pause, update and close
 
-You can switch branches at any time. The review pauses by itself, stops the agent, and takes its highlights off the code until you are back. **Switch back and resume** does that for you, and never stashes or discards uncommitted work. Unfinished reviews are listed behind the ReviewQuest icon, also after a restart; click one to continue on its branch.
+- **Switching branches** pauses the review, stops the agent, and takes the highlights off the code until you are back. **Switch back and resume** does that for you, and never stashes or discards uncommitted work.
+- **New commits** can be added with **Update the review**, or by starting again. Chunks you cleared that have not changed can be skipped, even after a rebase. If you reviewed the PR elsewhere, your last review on GitHub is the starting point.
+- **Close for now** puts a review away and keeps everything. Unfinished reviews are listed behind the ReviewQuest icon, also after a restart; click one to continue on its branch.
 
-Chunks open in the regular editor. **Show as diff** switches to VS Code's diff view, which uses one column when the editor is narrower than 900 pixels. **Always two columns in diffs**, behind the ReviewQuest icon, prevents that: while you review in the diff view it turns off `diffEditor.useInlineViewWhenSpaceIsLimited` in your user settings, and puts it back afterwards.
-
-**Close for now**, in the panel and behind the ReviewQuest icon, puts a review away and keeps everything. **Finish review** concludes it: with a pull request you post it to GitHub, without one it is kept locally.
+### Shortcuts
 
 | Shortcut | macOS | |
 | --- | --- | --- |
@@ -48,9 +78,16 @@ Chunks open in the regular editor. **Show as diff** switches to VS Code's diff v
 | `Ctrl+Alt+M` | `Cmd+Alt+M` | Comment on the selected lines |
 | `Ctrl+Alt+A` | `Cmd+Alt+A` | Ask about this chunk |
 
-## Agent and model
+## Agent, model and settings
 
-Choose the agent, model and effort above the start buttons, behind the ReviewQuest icon in the activity bar. **ReviewQuest: Choose Agent, Model and Effort** does the same from the command palette. Each agent remembers its own choice, and you can switch in the middle of a review.
+Each agent remembers its own model and effort, and you can switch in the middle of a review. **ReviewQuest: Choose Agent, Model and Effort** in the command palette does the same as the panel behind the ReviewQuest icon.
+
+These settings are only in the editor's settings:
+
+| Setting | |
+| --- | --- |
+| `reviewquest.claude.path`, `reviewquest.grok.path` | Where the agent CLI is, if it is not found automatically |
+| `reviewquest.diffBudget` | Most characters of diff sent to the agent at once, 400,000 by default. Longer diffs are shortened, and the agent opens files as needed. |
 
 ## Token usage
 
@@ -65,7 +102,7 @@ The top of the panel shows what the review has used so far, across all rounds. O
 
 ## Progress and points
 
-The bar at the top shows how much of the change you have covered, with one segment per quest. Points reward care: opening marked spots, asking questions, commenting, and taking time to read. Skimming earns a quarter, approving and flagging earn the same, and nothing pays twice. Turn points off with `reviewquest.points.enabled`; the progress bar stays.
+The bar at the top shows how much of the change you have covered, with one segment per quest. Points reward care: opening marked spots, asking questions, commenting, answering the optional quiz, and taking time to read. Skimming earns a quarter, approving and flagging earn the same, and nothing pays twice. Turn points off with `reviewquest.points.enabled`; the progress bar stays.
 
 ## Where things are stored
 
@@ -89,5 +126,3 @@ npm test
 - `src/core`: diff parsing, planning, agents, GitHub, state and scoring. It does not import `vscode`.
 - `src/vscode`: editor highlighting, inline comments, the startup flow, and the panel host.
 - `src/webview`: the panel's UI, in Preact.
-
-Grok Build, the editor, reserves the right side bar for its own agent, so there ReviewQuest opens as a panel docked on the right.

@@ -494,7 +494,7 @@ function Quest({ r, view, stream, compose, clearCompose }: { r: ReviewView; view
           <Risk q={info} />
         </nav>
         <h2>{info.title}</h2>
-        {q.goal && <p class="goal">{q.goal}</p>}
+        {q.goal && <p class="goal"><Inline text={q.goal} /></p>}
         {at === 0 && q.briefing && <Markdown class="muted" text={q.briefing} />}
         <Steps key={q.id} chunks={q.chunks} current={chunk.id} />
 
