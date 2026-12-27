@@ -9,7 +9,7 @@ Guided, AI-assisted code review inside VS Code and Grok Build, the editor former
 ReviewQuest is not in the extension marketplaces yet. Download the package from [GitHub](https://github.com/naibaf7/ReviewQuest/releases) and install it. The same package works in VS Code (1.106 or later) and in Grok Build.
 
 ```sh
-wget -O reviewquest.vsix https://github.com/naibaf7/ReviewQuest/releases/download/v0.1.1/reviewquest.vsix
+wget -O reviewquest.vsix https://github.com/naibaf7/ReviewQuest/releases/download/v0.1.2/reviewquest.vsix
 code --install-extension reviewquest.vsix --force     # or: grok-build --install-extension reviewquest.vsix --force
 ```
 
@@ -28,8 +28,9 @@ You need git, plus one agent: either a CLI from this table that is logged in, or
 | GitHub Copilot (`copilot`) | `PATH` and the usual install locations. The Copilot in VS Code does not include it |
 | Antigravity (`agy`) | `PATH` and the usual install locations. The Antigravity app does not include it |
 | Grok Build (`grok`) | `PATH`, `~/.grok/bin` and `~/.local/bin` |
+| Cursor (`cursor-agent`) | `PATH` and the usual install locations |
 
-The Grok Build editor does not come with `grok`, so it needs installing there as well. An existing Cursor CLI is turned into it with `cursor-agent update --channel grok`.
+The Grok Build editor does not come with `grok` or `cursor-agent`, so they need installing there as well. `cursor-agent` is Cursor's CLI from before it became Grok Build. Use it if your Cursor account has no access to Grok Build yet. Both can be installed side by side.
 
 If you are not logged in to the agent yet, run **ReviewQuest: Log In to the Agent CLI** from the command palette. For pull requests, sign in to GitHub when the editor asks. `GITHUB_TOKEN` and the `gh` CLI's login are used if they are available.
 
@@ -86,7 +87,7 @@ Open review threads show up on their lines in the editor and in the panel, along
 
 Each agent remembers its own model and effort, and you can switch in the middle of a review. **ReviewQuest: Choose Agent, Model and Effort** in the command palette does the same as the panel behind the ReviewQuest icon.
 
-With Claude Code, Codex, Grok Build and your own endpoint, the next quest is prepared while you read or chat. Copilot and Antigravity work on one thing at a time, because their conversations cannot branch. Antigravity can open files but not search them.
+With Claude Code, Codex, Grok Build and your own endpoint, the next quest is prepared while you read or chat. Copilot, Antigravity and Cursor work on one thing at a time, because their conversations cannot branch. Antigravity can open files but not search them.
 
 ### OpenAI-compatible endpoints
 
@@ -106,7 +107,7 @@ These are only in the editor's settings:
 
 | Setting | |
 | --- | --- |
-| `reviewquest.claude.path`, and the same for `codex`, `copilot`, `antigravity` and `grok` | Where the agent CLI is, if it is not found automatically |
+| `reviewquest.claude.path`, and the same for `codex`, `copilot`, `antigravity`, `grok` and `cursor` | Where the agent CLI is, if it is not found automatically |
 | `reviewquest.diffBudget` | Most characters of diff sent to the agent at once, 400,000 by default. Longer diffs are shortened, and the agent opens files as needed. |
 
 ## Token usage
@@ -118,7 +119,7 @@ The top of the panel shows what the review has used so far, across all rounds. O
 | Claude Code | yes | yes, at API prices | size and how full it is |
 | Grok Build | yes | when Grok Build reports it | size; how full only after replies without file reads |
 | Codex | yes | no | size |
-| Copilot, Antigravity | yes | no | no |
+| Copilot, Antigravity, Cursor | yes | no | no |
 | Your own endpoint | when the server reports them | when the server reports it | when the server's model list includes it |
 
 Subscription limits are shown for Claude Code only.
@@ -142,6 +143,7 @@ The agent gets read-only access. Settings, hooks and MCP servers that come with 
 - **Claude Code** ignores them.
 - **Codex** treats the repository as untrusted during reviews, even if you trusted it before. It may run commands to read files, in a sandbox without write or network access. Your own MCP servers are off too.
 - **Copilot and Antigravity** run from an empty folder and can only read the repository from there. Antigravity can also read the system's temporary folder.
+- **Cursor** runs from an empty folder too, in its read-only ask mode. It starts the hooks of the folder it runs in, so the repository is only added to it as a second folder.
 - **Your own endpoint** only gets ReviewQuest's tools to read, list and search files in the repository. They leave out `.git` and files git ignores, such as `.env`.
 - **Grok Build** needs some care, as described below.
 

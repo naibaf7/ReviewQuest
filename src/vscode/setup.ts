@@ -1,14 +1,13 @@
 import * as os from 'node:os';
 import * as vscode from 'vscode';
 import { AGENT_LABEL, BACKENDS } from '../core/agents/backends';
-import { hasCursorCli } from '../core/agents/discover';
 import { cleanUrl } from '../core/agents/openai';
 import { findProgram, isFile } from '../core/find';
-import { INSTALL_PAGE, installCommand, loginArgs, type Tool } from '../core/install';
+import { INSTALL_PAGE, installCommand, loginArgs, loginEnv, type Tool } from '../core/install';
 import type { Agents } from './context';
 import { place } from './place';
 
-const LABEL: Record<Tool, string> = { git: 'Git', gh: 'GitHub CLI', claude: 'Claude Code CLI', codex: 'Codex CLI', copilot: 'GitHub Copilot CLI', antigravity: 'Antigravity CLI', grok: 'Grok Build CLI', openai: AGENT_LABEL.openai };
+const LABEL: Record<Tool, string> = { git: 'Git', gh: 'GitHub CLI', claude: 'Claude Code CLI', codex: 'Codex CLI', copilot: 'GitHub Copilot CLI', antigravity: 'Antigravity CLI', grok: 'Grok Build CLI', cursor: 'Cursor CLI', openai: AGENT_LABEL.openai };
 const AGENT = 'Agent that explains the change. One agent is enough';
 const the = (tool: Tool) => (tool === 'git' ? LABEL.git : `the ${LABEL[tool]}`);
 const PURPOSE: Record<Tool, string> = {
@@ -18,6 +17,7 @@ const PURPOSE: Record<Tool, string> = {
   copilot: `${AGENT}. The Copilot in VS Code does not include it`,
   antigravity: `${AGENT}. The Antigravity app does not include it`,
   grok: `${AGENT}. The Grok Build editor does not include it`,
+  cursor: `${AGENT}. For Cursor accounts without access to Grok Build`,
   openai: 'Instead of an agent CLI: any server with an OpenAI-compatible API, also on your own computer',
   gh: 'Optional. Signs you in to GitHub where the editor cannot',
 };
@@ -57,7 +57,7 @@ export class Setup implements vscode.Disposable {
     const command = installCommand(tool, {
       platform: process.platform,
       root: process.getuid?.() === 0,
-      has: (p) => (p === 'cursor-agent' ? hasCursorCli() : !!findProgram(p)),
+      has: (p) => !!findProgram(p),
     });
     if (!command) {
       const page = 'Open instructions';
@@ -94,7 +94,8 @@ export class Setup implements vscode.Disposable {
     if (tool === 'openai') return this.agents.find(tool) ? this.key() : this.endpoint();
     const bin = this.find(tool);
     if (!bin) return this.install(tool);
-    const terminal = vscode.window.createTerminal({ name: `${LABEL[tool]} login`, cwd: os.homedir(), shellPath: bin, shellArgs: loginArgs(tool, !!vscode.env.remoteName) });
+    const remote = !!vscode.env.remoteName;
+    const terminal = vscode.window.createTerminal({ name: `${LABEL[tool]} login`, cwd: os.homedir(), shellPath: bin, shellArgs: loginArgs(tool, remote), env: loginEnv(tool, remote) });
     this.logins.set(terminal, tool);
     terminal.show();
   }

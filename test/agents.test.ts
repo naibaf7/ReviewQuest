@@ -97,6 +97,24 @@ test('grok: a reply that is not JSON gets one more try in the same session', asy
   await assert.rejects(new GrokAgent({ bin: cli(bad).bin }).run({ prompt: 'p', cwd, schema: { type: 'object' } }), code('bad-output'));
 });
 
+test('grok: asks for JSON in the prompt where the login does not support schemas', async () => {
+  const c = cli(`if(args.includes('--json-schema')){console.error('Error: outputSchema (--json-schema) does not apply to Cursor-managed inference');process.exitCode=1}
+    else out({type:'result',subtype:'success',is_error:false,result:'{"ok":1}',session_id:'g1'})`);
+  const agent = () => new GrokAgent({ bin: c.bin }); // a new one for every run, as in the extension
+  const schema = { type: 'object', required: ['ok'] };
+  assert.deepEqual((await agent().run({ prompt: 'plan', cwd, schema })).json, { ok: 1 });
+  assert.deepEqual((await agent().run({ prompt: 'next', cwd, schema })).json, { ok: 1 });
+  const calls = c.calls();
+  assert.deepEqual(calls.map((x) => x.args.includes('--json-schema')), [true, false, false], 'only fails once');
+  assert.match(calls[1].file, /^plan\n\nAnswer with one JSON object[^]*"required":\["ok"\]/);
+  assert.equal(calls[0].file, 'plan');
+});
+
+test('grok: an account without access is told so', async () => {
+  const c = cli(`console.error("Permission Denied: Grok Build isn't available for this account yet.");process.exitCode=1`);
+  await assert.rejects(new GrokAgent({ bin: c.bin }).run({ prompt: 'p', cwd }), (e: Error) => code('failed')(e) && /no access to Grok Build/.test(e.message));
+});
+
 test('grok: models, and being signed out', async () => {
   const m = parseModels(['Default model: grok-4.6', '', 'Available models:', '  * grok-4.6 (default)', '  - \x1b[1mclaude-x\x1b[0m - Claude X', '  - vendor/other']);
   assert.deepEqual(m.slice(1), [{ id: 'grok-4.6', label: 'grok-4.6' }, { id: 'claude-x', label: 'Claude X' }, { id: 'vendor/other', label: 'vendor/other' }]);

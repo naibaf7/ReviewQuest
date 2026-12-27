@@ -49,6 +49,8 @@ export interface CliOptions {
   bin: string;
   model?: string;
   effort?: string;
+  /** What the agent's model list said about this model, if it has been asked. */
+  listedEfforts?: string[];
 }
 export interface Agent {
   readonly id: BackendId;

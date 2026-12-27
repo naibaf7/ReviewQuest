@@ -17,6 +17,7 @@ export const INSTALL_PAGE: Record<Tool, string> = {
   copilot: 'https://docs.github.com/en/copilot/how-tos/copilot-cli/set-up-copilot-cli/install-copilot-cli',
   antigravity: 'https://antigravity.google/docs/cli/install/',
   grok: 'https://docs.grok.com/build/overview',
+  cursor: 'https://cursor.com/docs/cli/installation',
   openai: 'https://github.com/naibaf7/ReviewQuest#openai-compatible-endpoints',
 };
 /** Install scripts, without the ending that says which shell they are for. */
@@ -27,21 +28,22 @@ const SCRIPT = {
   grok: 'https://x.ai/cli/unified/install',
 };
 /** Copilot has a build for Alpine, but its install script fetches the one that does not run there. */
-const NO_ALPINE: Tool[] = ['grok', 'antigravity', 'copilot'];
+const NO_ALPINE: Tool[] = ['grok', 'antigravity', 'copilot', 'cursor'];
 const GH = 'https://cli.github.com/packages';
 
 /** The command its makers document for this system. Undefined when there is none that would work here. */
 export function installCommand(tool: Tool, s: System): string | undefined {
   if (tool === 'openai') return undefined; // a server, not a program
-  if (tool === 'grok' && s.has('cursor-agent')) return 'cursor-agent update --channel grok'; // turns the old CLI into the new one
   if (s.platform === 'win32') {
     if (tool === 'git') return 'winget install --id Git.Git -e --source winget';
     if (tool === 'gh') return 'winget install --id GitHub.cli --source winget';
     if (tool === 'copilot') return 'winget install --id GitHub.Copilot --source winget';
+    if (tool === 'cursor') return "irm 'https://cursor.com/install?win32=true' | iex";
     return `irm ${SCRIPT[tool]}.ps1 | iex`;
   }
   if (NO_ALPINE.includes(tool) && s.has('apk')) return undefined;
   if (tool === 'copilot') return script('https://gh.io/copilot-install', s);
+  if (tool === 'cursor') return script('https://cursor.com/install', s);
   if (tool !== 'git' && tool !== 'gh') return script(`${SCRIPT[tool]}.sh`, s);
   if (s.platform === 'darwin') {
     if (s.has('brew')) return `brew install ${tool}`;
@@ -107,5 +109,8 @@ export function loginArgs(tool: Exclude<Tool, 'git'>, remote: boolean): string[]
   if (tool === 'grok' || tool === 'codex') return remote ? ['login', '--device-auth'] : ['login'];
   if (tool === 'copilot') return remote ? ['login', '--device-code'] : ['login'];
   if (tool === 'antigravity') return remote ? ['login', '--no-browser'] : ['login'];
+  if (tool === 'cursor') return ['login'];
   return ['auth', 'login'];
 }
+/** For the one that is told this way instead. */
+export const loginEnv = (tool: Tool, remote: boolean): Record<string, string> => (tool === 'cursor' && remote ? { NO_OPEN_BROWSER: '1' } : {});

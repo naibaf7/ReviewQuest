@@ -4,6 +4,23 @@ Notable changes to ReviewQuest. The format follows [Keep a Changelog](https://ke
 
 Version numbers are `major.minor.patch`. Even minor versions, such as 0.2, are releases. Odd ones, such as 0.1, are pre-releases.
 
+## [0.1.2] - 2026-12-28
+
+A pre-release, on GitHub only.
+
+### Added
+
+- Cursor as an agent, through its older CLI `cursor-agent`. It is meant for Cursor accounts without access to Grok Build, and comes with the same help for installing and logging in.
+
+### Changed
+
+- Installing the Grok Build CLI leaves an existing Cursor CLI alone, because both can be used now.
+
+### Fixed
+
+- Grok Build with a Cursor login no longer fails with "outputSchema (--json-schema) does not apply to Cursor-managed inference".
+- When an account has no access to Grok Build yet, the message says so and what to do.
+
 ## [0.1.1] - 2026-12-27
 
 A pre-release, on GitHub only.
@@ -36,5 +53,6 @@ The first version, as a pre-release. It is available on GitHub only, not yet in 
 - Token usage for each review.
 - Points for careful reviewing, which you can turn off.
 
+[0.1.2]: https://github.com/naibaf7/ReviewQuest/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/naibaf7/ReviewQuest/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/naibaf7/ReviewQuest/releases/tag/v0.1.0

@@ -193,7 +193,7 @@ function Usage({ u }: { u: UsageView }) {
   if (!all && !u.unreported) return null;
   const c = u.context;
   const fill = c ? c.used / c.window : 0;
-  const free = [...new Set(u.models.filter((m) => m.costUsd === undefined).map((m) => AGENT_LABEL[m.backend as BackendId] ?? 'Cursor'))];
+  const free = [...new Set(u.models.filter((m) => m.costUsd === undefined).map((m) => AGENT_LABEL[m.backend]))];
   return (
     <details class="usage">
       <summary>

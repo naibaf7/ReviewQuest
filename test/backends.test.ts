@@ -8,6 +8,8 @@ import { AntigravityAgent, parseAntigravityModels } from '../src/core/agents/ant
 import { toBackend } from '../src/core/agents/backends';
 import { CodexAgent } from '../src/core/agents/codex';
 import { CopilotAgent, parseCopilotModels } from '../src/core/agents/copilot';
+import { CursorAgent, cursorModel, parseCursorModels } from '../src/core/agents/cursor';
+import { discover } from '../src/core/agents/discover';
 import { cleanUrl, EndpointAgent } from '../src/core/agents/openai';
 import { useTool } from '../src/core/agents/repo-tools';
 import { AgentError } from '../src/core/agents/types';
@@ -128,6 +130,58 @@ test('antigravity: runs outside the repository, may only read it, and carries on
 test('antigravity: a stale structured answer from earlier in the conversation is not believed', async () => {
   const c = cli(`out({event:'result',result:{conversation_id:'c',status:'SUCCESS',response:'hm',structured_output:{a:9}}});`);
   await assert.rejects(new AntigravityAgent({ bin: c.bin }).run({ prompt: 'p', cwd, schema }), code('bad-output'));
+});
+
+test('cursor: the repository is only an added folder, and repeated text is not shown twice', async () => {
+  const msg = (text: string, extra = '') => `out({type:'assistant',message:{content:[{type:'text',text:${JSON.stringify(text)}}]},session_id:'c1'${extra}});`;
+  const c = cli(
+    `out({type:'system',subtype:'init',model:'Auto',session_id:'c1'});` +
+      msg('Look', ',timestamp_ms:1') + msg('ing {', ',timestamp_ms:2') + msg('Looking {', ",timestamp_ms:3,model_call_id:'m'") +
+      `out({type:'tool_call',subtype:'started',tool_call:{readToolCall:{args:{path:'src/z.ts'}}},timestamp_ms:4});` +
+      msg('{"a":1}', ',timestamp_ms:5') + msg('{"a":1}') +
+      `out({type:'result',subtype:'success',is_error:false,result:'Looking {{"a":1}',session_id:'c1',usage:{inputTokens:5,outputTokens:3,cacheReadTokens:7,cacheWriteTokens:2}});`,
+  );
+  const w = collect();
+  const r = await new CursorAgent({ bin: c.bin, model: 'gpt', effort: 'high' }).run({ prompt: 'p'.repeat(200_000), cwd, resume: 'c0', schema, ...w.on });
+  assert.deepEqual([r.json, r.sessionId, w.said(), w.seen], [{ a: 1 }, 'c1', 'Looking {\n\n{"a":1}', ['Reading z.ts']]);
+  assert.deepEqual(w.usage, [{ sessionId: 'c1', model: 'gpt', tokens: { input: 5, cacheWrite: 2, cacheRead: 7, output: 3 } }]);
+  const [{ args, stdin, cwd: ran }] = c.calls();
+  assert.deepEqual([following(args, '--mode'), following(args, '--add-dir'), following(args, '--resume'), following(args, '--model')], ['ask', cwd, 'c0', 'gpt[effort=high]']);
+  // It runs hooks from its workspace, so that must never be the repository.
+  assert.notEqual(following(args, '--workspace'), cwd);
+  assert.equal(fs.realpathSync(following(args, '--workspace')), fs.realpathSync(ran));
+  assert.ok(stdin.length > 200_000);
+});
+
+test('cursor: errors without a result', async () => {
+  const failing = (error: string) => new CursorAgent({ bin: cli(`console.error(${JSON.stringify(error)});process.exitCode=1`).bin }).run({ prompt: 'p', cwd });
+  await assert.rejects(failing("Error: Authentication required. Please run 'agent login' first, or set CURSOR_API_KEY environment variable."), code('auth'));
+  await assert.rejects(failing('Error: something else'), code('failed'));
+});
+
+test('cursor: efforts are folded into their model', () => {
+  const m = parseCursorModels(['Available models', '', 'auto - Auto (current, default)', '\x1b[1mgpt-5\x1b[0m - GPT-5', 'gpt-5-low - GPT-5 Low', 'gpt-5-high - GPT-5 High', 'gpt-5-fast - GPT-5 Fast', 'gpt-5-high-fast - GPT-5 High Fast', 'gpt-5-codex-max - GPT-5 Codex Max', 'opus - Opus', 'Tip: use --model <id>']);
+  assert.deepEqual(m.map((x) => [x.id, x.efforts?.join()]), [['', ''], ['auto', ''], ['gpt-5', 'low,high'], ['gpt-5-fast', 'high'], ['gpt-5-codex-max', undefined], ['opus', undefined]]);
+  assert.equal(m[1].label, 'Auto');
+  const arg = (model: string, effort: string) => cursorModel({ model, effort, listedEfforts: m.find((x) => x.id === model)?.efforts });
+  assert.deepEqual([arg('gpt-5', 'high'), arg('gpt-5-fast', 'high'), arg('opus', 'high'), arg('opus[effort=low]', 'high'), arg('auto', 'high'), arg('', 'high')], ['gpt-5-high', 'gpt-5-high-fast', 'opus[effort=high]', 'opus[effort=low]', 'auto', '']);
+});
+
+test('cursor: Grok Build under the same name is not taken for it', { skip: process.platform === 'win32' }, () => {
+  const dir = tmp();
+  const before = process.env;
+  process.env = { ...before, PATH: dir, HOME: dir };
+  try {
+    fs.writeFileSync(path.join(dir, 'agent-host-1.2.3-linux-x86_64'), '', { mode: 0o755 });
+    fs.symlinkSync('agent-host-1.2.3-linux-x86_64', path.join(dir, 'agent-host'));
+    fs.symlinkSync('agent-host', path.join(dir, 'cursor-agent'));
+    assert.equal(discover('cursor'), undefined);
+    fs.rmSync(path.join(dir, 'cursor-agent'));
+    fs.writeFileSync(path.join(dir, 'cursor-agent'), '', { mode: 0o755 });
+    assert.equal(discover('cursor'), path.join(dir, 'cursor-agent'));
+  } finally {
+    process.env = before;
+  }
 });
 
 test('antigravity: efforts are folded into their model', () => {
@@ -275,5 +329,5 @@ test('endpoint: its tools stay inside the repository', { skip: process.platform 
 });
 
 test('the agent setting survives old and odd values', () => {
-  assert.deepEqual(['cursor', 'codex', 'x', ''].map(toBackend), ['grok', 'codex', 'claude', 'claude']);
+  assert.deepEqual(['cursor', 'codex', 'x', ''].map(toBackend), ['cursor', 'codex', 'claude', 'claude']);
 });

@@ -1,8 +1,8 @@
 {
   "name": "reviewquest",
   "displayName": "ReviewQuest",
-  "description": "Guided, AI-assisted code review: big pull requests split into short quests, with Claude Code, Codex, GitHub Copilot, Antigravity, Grok Build or your own endpoint.",
-  "version": "0.1.1",
+  "description": "Guided, AI-assisted code review: big pull requests split into short quests, with Claude Code, Codex, GitHub Copilot, Antigravity, Grok Build, Cursor or your own endpoint.",
+  "version": "0.1.2",
   "private": true,
   "publisher": "Smartapes",
   "license": "MIT",
@@ -320,6 +320,7 @@
             "copilot",
             "antigravity",
             "grok",
+            "cursor",
             "openai"
           ],
           "enumItemLabels": [
@@ -328,6 +329,7 @@
             "GitHub Copilot",
             "Antigravity",
             "Grok Build",
+            "Cursor",
             "OpenAI-compatible endpoint"
           ],
           "default": "claude",
@@ -468,17 +470,44 @@
           "order": 16,
           "description": "Path to the grok executable. Empty finds it automatically."
         },
+        "reviewquest.cursor.model": {
+          "type": "string",
+          "default": "",
+          "order": 17,
+          "description": "Model for the Cursor CLI. Empty uses the CLI's default."
+        },
+        "reviewquest.cursor.effort": {
+          "type": "string",
+          "enum": [
+            "",
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ],
+          "default": "",
+          "order": 18,
+          "description": "Reasoning effort for Cursor. Only used together with a model."
+        },
+        "reviewquest.cursor.path": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "order": 19,
+          "description": "Path to the cursor-agent executable. Empty finds it automatically."
+        },
         "reviewquest.openai.url": {
           "type": "string",
           "default": "",
           "scope": "machine",
-          "order": 17,
+          "order": 20,
           "markdownDescription": "Address of a server with an OpenAI-compatible API, such as `https://api.openai.com/v1`. The code under review is sent there. Enter the API key with **ReviewQuest: Install or Log In to Tools**, not here."
         },
         "reviewquest.openai.model": {
           "type": "string",
           "default": "",
-          "order": 18,
+          "order": 21,
           "description": "Model for the OpenAI-compatible endpoint, as the server names it."
         },
         "reviewquest.openai.effort": {
@@ -492,7 +521,7 @@
             "max"
           ],
           "default": "",
-          "order": 19,
+          "order": 22,
           "description": "Reasoning effort for the OpenAI-compatible endpoint. Empty sends none, which every server accepts."
         },
         "reviewquest.openAs": {
@@ -506,26 +535,26 @@
             "A side-by-side diff"
           ],
           "default": "editor",
-          "order": 20,
+          "order": 23,
           "description": "How each chunk opens."
         },
         "reviewquest.alwaysTwoColumns": {
           "type": "boolean",
           "default": false,
-          "order": 21,
+          "order": 24,
           "markdownDescription": "Keep diffs in two columns even in a narrow editor. While you review in the diff view, this turns off `#diffEditor.useInlineViewWhenSpaceIsLimited#` in your user settings, and puts it back afterwards."
         },
         "reviewquest.points.enabled": {
           "type": "boolean",
           "default": true,
-          "order": 22,
+          "order": 25,
           "description": "Show points, level, streak and milestones. The progress bar is always there."
         },
         "reviewquest.diffBudget": {
           "type": "number",
           "default": 400000,
           "minimum": 20000,
-          "order": 23,
+          "order": 26,
           "description": "Most characters of diff sent to the agent at once. Longer diffs are shortened, and the agent opens files as needed."
         }
       }

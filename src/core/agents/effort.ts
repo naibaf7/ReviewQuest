@@ -7,6 +7,7 @@ export const EFFORTS: Record<BackendId, string[]> = {
   copilot: ['low', 'medium', 'high', 'xhigh', 'max'],
   antigravity: ['low', 'medium', 'high', 'xhigh', 'max'],
   grok: ['low', 'medium', 'high', 'xhigh'],
+  cursor: ['low', 'medium', 'high', 'xhigh', 'max'],
   openai: ['low', 'medium', 'high', 'xhigh', 'max'],
 };
 

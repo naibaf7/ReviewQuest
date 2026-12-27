@@ -5,11 +5,11 @@ import * as path from 'node:path';
 import { test } from 'node:test';
 import { AgentError, fixFor } from '../src/core/agents/types';
 import { findProgram } from '../src/core/find';
-import { installCommand, loginArgs, type System, type Tool } from '../src/core/install';
+import { installCommand, loginArgs, loginEnv, type System, type Tool } from '../src/core/install';
 import { tmp } from './helpers';
 
 const sys = (platform: NodeJS.Platform, programs: string, root = false): System => ({ platform, root, has: (p) => programs.split(' ').includes(p) });
-const TOOLS: Tool[] = ['git', 'gh', 'claude', 'codex', 'copilot', 'antigravity', 'grok'];
+const TOOLS: Tool[] = ['git', 'gh', 'claude', 'codex', 'copilot', 'antigravity', 'grok', 'cursor'];
 
 test('install: a root container without curl gets it first, and no sudo', () => {
   const s = sys('linux', 'bash apt-get', true);
@@ -35,7 +35,9 @@ test('install: follows the system', () => {
   assert.equal(installCommand('grok', sys('linux', 'bash curl apk', true)), undefined, 'not available for Alpine');
   assert.equal(installCommand('antigravity', sys('linux', 'bash curl apk', true)), undefined, 'not available for Alpine');
   assert.equal(installCommand('copilot', sys('linux', 'bash curl apk', true)), undefined, 'the script installs a build that does not run on Alpine');
-  assert.equal(installCommand('grok', sys('linux', 'bash curl cursor-agent')), 'cursor-agent update --channel grok');
+  assert.equal(installCommand('cursor', sys('linux', 'bash curl')), 'curl -fsSL https://cursor.com/install | bash');
+  assert.equal(installCommand('cursor', sys('win32', '')), "irm 'https://cursor.com/install?win32=true' | iex");
+  assert.equal(installCommand('cursor', sys('linux', 'bash curl apk', true)), undefined, 'not available for Alpine');
   assert.equal(installCommand('codex', sys('linux', 'bash curl')), 'curl -fsSL https://chatgpt.com/codex/install.sh | bash');
   assert.equal(installCommand('copilot', sys('darwin', 'bash curl')), 'curl -fsSL https://gh.io/copilot-install | bash');
   assert.equal(installCommand('copilot', sys('win32', '')), 'winget install --id GitHub.Copilot --source winget');
@@ -59,6 +61,7 @@ test('login without a browser uses a code', () => {
   assert.deepEqual(loginArgs('claude', true), ['auth', 'login']);
   assert.deepEqual(loginArgs('codex', true), ['login', '--device-auth']);
   assert.deepEqual(loginArgs('antigravity', true), ['login', '--no-browser']);
+  assert.deepEqual([loginArgs('cursor', true), loginEnv('cursor', true), loginEnv('cursor', false)], [['login'], { NO_OPEN_BROWSER: '1' }, {}]);
 });
 
 test('errors say what would fix them', () => {

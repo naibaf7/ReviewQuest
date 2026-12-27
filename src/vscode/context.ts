@@ -5,7 +5,8 @@ import { AGENT_LABEL, BACKENDS, toBackend } from '../core/agents/backends';
 import { ClaudeAgent } from '../core/agents/claude';
 import { CodexAgent } from '../core/agents/codex';
 import { CopilotAgent } from '../core/agents/copilot';
-import { discover, hasCursorCli } from '../core/agents/discover';
+import { CursorAgent } from '../core/agents/cursor';
+import { discover } from '../core/agents/discover';
 import { EFFORT_LABEL, EFFORTS, validModel } from '../core/agents/effort';
 import { GrokAgent } from '../core/agents/grok';
 import { cleanUrl, EndpointAgent } from '../core/agents/openai';
@@ -16,7 +17,7 @@ import type { BackendId, RepoRef } from '../core/types';
 import { place } from './place';
 import { isGrokBuild } from './ui';
 
-const CLI: Record<Exclude<BackendId, 'openai'>, new (o: CliOptions) => Agent> = { claude: ClaudeAgent, codex: CodexAgent, copilot: CopilotAgent, antigravity: AntigravityAgent, grok: GrokAgent };
+const CLI: Record<Exclude<BackendId, 'openai'>, new (o: CliOptions) => Agent> = { claude: ClaudeAgent, codex: CodexAgent, copilot: CopilotAgent, antigravity: AntigravityAgent, grok: GrokAgent, cursor: CursorAgent };
 
 export const config = () => vscode.workspace.getConfiguration('reviewquest');
 
@@ -89,7 +90,7 @@ export class Agents {
     const effort = this.effort(id);
     if (model && !validModel(model)) throw new AgentError(`"${model}" is not a valid model name.`, 'failed');
     if (effort && !EFFORTS[id].includes(effort)) throw new AgentError(`"${effort}" is not a valid effort.`, 'failed');
-    return new CLI[id]({ bin, model, effort: effort || undefined });
+    return new CLI[id]({ bin, model, effort: effort || undefined, listedEfforts: this.about(id)?.efforts });
   }
 
   /** Models the CLI offers, asked once per window. The last answer is kept so the list shows right away. */
@@ -175,9 +176,8 @@ export class Agents {
 }
 
 function notFound(id: BackendId): string {
-  if (id === 'grok' && hasCursorCli()) return `Only the old Cursor CLI was found ${place()}. An update turns it into the Grok Build CLI.`;
   const editor =
-    id === 'grok' && isGrokBuild
+    (id === 'grok' || id === 'cursor') && isGrokBuild
       ? ' The Grok Build editor does not include it.'
       : id === 'antigravity' && /antigravity/i.test(vscode.env.appName)
         ? ' The Antigravity app does not include it.'

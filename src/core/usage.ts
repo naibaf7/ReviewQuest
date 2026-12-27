@@ -37,8 +37,7 @@ export interface RunUsage {
 }
 
 export interface ModelUsage extends Tokens {
-  /** A BackendId, or `cursor` in reviews from before Cursor became Grok Build. */
-  backend: string;
+  backend: BackendId;
   runs: number;
   costUsd?: number;
 }
