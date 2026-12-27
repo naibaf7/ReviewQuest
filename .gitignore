@@ -1,0 +1,33 @@
+# Dependencies
+node_modules/
+
+# Build output (media/icon.svg is source)
+dist/
+media/*.js
+media/*.css
+media/*.map
+*.tsbuildinfo
+
+# Packaging and extension tests
+*.vsix
+.vscode-test/
+
+# Logs and coverage
+*.log
+coverage/
+
+# Local environment
+.env
+.env.*
+!.env.example
+.envrc
+
+# Personal editor and agent settings (launch.json is shared)
+.vscode/*
+!.vscode/launch.json
+.idea/
+.claude/settings.local.json
+
+# OS files
+.DS_Store
+Thumbs.db

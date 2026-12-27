@@ -1,0 +1,422 @@
+{
+  "name": "reviewquest",
+  "displayName": "ReviewQuest",
+  "description": "Guided, AI-assisted code review: big pull requests split into short quests, inside VS Code and Grok Build (formerly Cursor).",
+  "version": "0.1.0",
+  "private": true,
+  "publisher": "reviewquest",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.106.0"
+  },
+  "categories": [
+    "SCM Providers",
+    "AI",
+    "Other"
+  ],
+  "keywords": [
+    "code review",
+    "pull request",
+    "github",
+    "claude",
+    "grok build",
+    "cursor"
+  ],
+  "extensionKind": [
+    "workspace"
+  ],
+  "main": "./dist/extension.js",
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false,
+      "description": "ReviewQuest runs git and an AI agent inside the repository."
+    },
+    "virtualWorkspaces": false
+  },
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "reviewquest-launcher",
+          "title": "ReviewQuest",
+          "icon": "media/icon.svg"
+        }
+      ],
+      "secondarySidebar": [
+        {
+          "id": "reviewquest",
+          "title": "ReviewQuest",
+          "icon": "media/icon.svg"
+        }
+      ]
+    },
+    "views": {
+      "reviewquest-launcher": [
+        {
+          "type": "webview",
+          "id": "reviewquest.launcher",
+          "name": "ReviewQuest",
+          "icon": "media/icon.svg"
+        }
+      ],
+      "reviewquest": [
+        {
+          "type": "webview",
+          "id": "reviewquest.review",
+          "name": "Review",
+          "icon": "media/icon.svg",
+          "when": "reviewquest.sidebar"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "reviewquest.start",
+        "title": "Start or Resume Review",
+        "category": "ReviewQuest",
+        "icon": "$(play)"
+      },
+      {
+        "command": "reviewquest.checkout",
+        "title": "Check Out Pull Request and Review",
+        "category": "ReviewQuest",
+        "icon": "$(git-pull-request)"
+      },
+      {
+        "command": "reviewquest.pickModel",
+        "title": "Choose Agent, Model and Effort",
+        "category": "ReviewQuest",
+        "icon": "$(settings-gear)"
+      },
+      {
+        "command": "reviewquest.login",
+        "title": "Log In to the Agent CLI",
+        "category": "ReviewQuest"
+      },
+      {
+        "command": "reviewquest.open",
+        "title": "Open Review Panel",
+        "category": "ReviewQuest"
+      },
+      {
+        "command": "reviewquest.next",
+        "title": "Next Chunk",
+        "category": "ReviewQuest"
+      },
+      {
+        "command": "reviewquest.previous",
+        "title": "Previous Chunk",
+        "category": "ReviewQuest"
+      },
+      {
+        "command": "reviewquest.clear",
+        "title": "Mark Chunk as Looks Good",
+        "category": "ReviewQuest"
+      },
+      {
+        "command": "reviewquest.flag",
+        "title": "Flag Chunk",
+        "category": "ReviewQuest"
+      },
+      {
+        "command": "reviewquest.toggleDiff",
+        "title": "Switch Between Editor and Diff View",
+        "category": "ReviewQuest",
+        "icon": "$(diff)"
+      },
+      {
+        "command": "reviewquest.comment",
+        "title": "Comment on Selection",
+        "category": "ReviewQuest",
+        "icon": "$(comment)"
+      },
+      {
+        "command": "reviewquest.ask",
+        "title": "Ask About This Chunk",
+        "category": "ReviewQuest"
+      },
+      {
+        "command": "reviewquest.finish",
+        "title": "Finish Review",
+        "category": "ReviewQuest"
+      },
+      {
+        "command": "reviewquest.close",
+        "title": "Close Review",
+        "category": "ReviewQuest"
+      },
+      {
+        "command": "reviewquest.createDraft",
+        "title": "Add Draft Comment"
+      },
+      {
+        "command": "reviewquest.reply",
+        "title": "Reply on GitHub"
+      },
+      {
+        "command": "reviewquest.resolve",
+        "title": "Resolve Conversation",
+        "icon": "$(check)"
+      }
+    ],
+    "menus": {
+      "commandPalette": [
+        {
+          "command": "reviewquest.next",
+          "when": "reviewquest.active"
+        },
+        {
+          "command": "reviewquest.previous",
+          "when": "reviewquest.active"
+        },
+        {
+          "command": "reviewquest.clear",
+          "when": "reviewquest.active"
+        },
+        {
+          "command": "reviewquest.flag",
+          "when": "reviewquest.active"
+        },
+        {
+          "command": "reviewquest.toggleDiff",
+          "when": "reviewquest.active"
+        },
+        {
+          "command": "reviewquest.comment",
+          "when": "reviewquest.active"
+        },
+        {
+          "command": "reviewquest.ask",
+          "when": "reviewquest.active"
+        },
+        {
+          "command": "reviewquest.finish",
+          "when": "reviewquest.active"
+        },
+        {
+          "command": "reviewquest.close",
+          "when": "reviewquest.active"
+        },
+        {
+          "command": "reviewquest.createDraft",
+          "when": "false"
+        },
+        {
+          "command": "reviewquest.reply",
+          "when": "false"
+        },
+        {
+          "command": "reviewquest.resolve",
+          "when": "false"
+        }
+      ],
+      "view/title": [
+        {
+          "command": "reviewquest.checkout",
+          "when": "view == reviewquest.review",
+          "group": "navigation@1"
+        },
+        {
+          "command": "reviewquest.pickModel",
+          "when": "view == reviewquest.review",
+          "group": "navigation@2"
+        }
+      ],
+      "editor/context": [
+        {
+          "command": "reviewquest.comment",
+          "when": "reviewquest.active",
+          "group": "1_reviewquest@1"
+        }
+      ],
+      "comments/commentThread/context": [
+        {
+          "command": "reviewquest.createDraft",
+          "group": "inline",
+          "when": "commentController == reviewquest && commentThreadIsEmpty"
+        },
+        {
+          "command": "reviewquest.reply",
+          "group": "inline",
+          "when": "commentController == reviewquest-github && !commentThreadIsEmpty"
+        }
+      ],
+      "comments/commentThread/title": [
+        {
+          "command": "reviewquest.resolve",
+          "group": "navigation",
+          "when": "commentController == reviewquest-github && commentThread == github.resolvable"
+        }
+      ]
+    },
+    "keybindings": [
+      {
+        "command": "reviewquest.next",
+        "key": "ctrl+alt+right",
+        "mac": "cmd+alt+right",
+        "when": "reviewquest.active"
+      },
+      {
+        "command": "reviewquest.previous",
+        "key": "ctrl+alt+left",
+        "mac": "cmd+alt+left",
+        "when": "reviewquest.active"
+      },
+      {
+        "command": "reviewquest.clear",
+        "key": "ctrl+alt+enter",
+        "mac": "cmd+alt+enter",
+        "when": "reviewquest.active"
+      },
+      {
+        "command": "reviewquest.flag",
+        "key": "ctrl+alt+f",
+        "mac": "cmd+alt+f",
+        "when": "reviewquest.active"
+      },
+      {
+        "command": "reviewquest.comment",
+        "key": "ctrl+alt+m",
+        "mac": "cmd+alt+m",
+        "when": "reviewquest.active"
+      },
+      {
+        "command": "reviewquest.ask",
+        "key": "ctrl+alt+a",
+        "mac": "cmd+alt+a",
+        "when": "reviewquest.active"
+      }
+    ],
+    "configuration": {
+      "title": "ReviewQuest",
+      "properties": {
+        "reviewquest.agent": {
+          "type": "string",
+          "enum": [
+            "claude",
+            "grok"
+          ],
+          "enumItemLabels": [
+            "Claude Code",
+            "Grok Build"
+          ],
+          "default": "claude",
+          "order": 1,
+          "description": "Which CLI assists the review."
+        },
+        "reviewquest.claude.model": {
+          "type": "string",
+          "default": "",
+          "order": 2,
+          "markdownDescription": "Model for Claude Code: an alias such as `opus`, `sonnet` or `haiku`, or a full model name. Empty uses the CLI's default."
+        },
+        "reviewquest.claude.effort": {
+          "type": "string",
+          "enum": [
+            "",
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ],
+          "default": "",
+          "order": 3,
+          "description": "Reasoning effort for Claude Code. Empty uses the default."
+        },
+        "reviewquest.claude.path": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "order": 4,
+          "description": "Path to the claude executable. Empty finds it automatically."
+        },
+        "reviewquest.grok.model": {
+          "type": "string",
+          "default": "",
+          "order": 5,
+          "description": "Model for the Grok Build CLI. Empty uses the CLI's default."
+        },
+        "reviewquest.grok.effort": {
+          "type": "string",
+          "enum": [
+            "",
+            "low",
+            "medium",
+            "high",
+            "xhigh"
+          ],
+          "default": "",
+          "order": 6,
+          "description": "Reasoning effort for Grok Build. Empty uses the default."
+        },
+        "reviewquest.grok.path": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "order": 7,
+          "description": "Path to the grok executable. Empty finds it automatically."
+        },
+        "reviewquest.openAs": {
+          "type": "string",
+          "enum": [
+            "editor",
+            "diff"
+          ],
+          "enumDescriptions": [
+            "The regular editor, with the changes highlighted",
+            "A side-by-side diff"
+          ],
+          "default": "editor",
+          "order": 8,
+          "description": "How each chunk opens."
+        },
+        "reviewquest.alwaysTwoColumns": {
+          "type": "boolean",
+          "default": false,
+          "order": 9,
+          "markdownDescription": "Keep diffs in two columns even in a narrow editor. While you review in the diff view, this turns off `#diffEditor.useInlineViewWhenSpaceIsLimited#` in your user settings, and puts it back afterwards."
+        },
+        "reviewquest.points.enabled": {
+          "type": "boolean",
+          "default": true,
+          "order": 10,
+          "description": "Show points, level, streak and milestones. The progress bar is always there."
+        },
+        "reviewquest.diffBudget": {
+          "type": "number",
+          "default": 400000,
+          "minimum": 20000,
+          "order": 11,
+          "description": "Most characters of diff sent to the agent at once. Longer diffs are shortened, and the agent opens files as needed."
+        }
+      }
+    },
+    "configurationDefaults": {
+      "comments.openView": "never"
+    }
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "watch": "node scripts/build.mjs --watch",
+    "typecheck": "tsc -p .",
+    "test": "node scripts/build.mjs --tests && node --test \"dist/test/*.test.js\"",
+    "package": "npm run typecheck && node scripts/build.mjs --production && vsce package --no-dependencies --allow-missing-repository -o reviewquest.vsix"
+  },
+  "dependencies": {
+    "markdown-it": "^15.2.2",
+    "preact": "^11.3.0"
+  },
+  "devDependencies": {
+    "@types/markdown-it": "^14.2.0",
+    "@types/node": "^22.20.8",
+    "@types/vscode": "^1.106.0",
+    "@vscode/test-electron": "^3.1.0",
+    "@vscode/vsce": "^4.1.1",
+    "esbuild": "^0.28.2",
+    "typescript": "^5.9.3"
+  }
+}

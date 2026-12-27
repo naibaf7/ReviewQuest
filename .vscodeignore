@@ -1,0 +1,8 @@
+**
+!dist/extension.js
+!media/icon.svg
+!media/*.js
+!media/*.css
+!README.md
+!LICENSE
+!package.json
