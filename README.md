@@ -6,13 +6,14 @@ Guided, AI-assisted code review inside VS Code and Grok Build, the editor former
 
 ## Install
 
-Building the package needs Node.js 22 or later. The same package works in VS Code (1.106 or later) and in Grok Build.
+ReviewQuest is not in the extension marketplaces yet. Download the package from [GitHub](https://github.com/naibaf7/ReviewQuest/releases) and install it. The same package works in VS Code (1.106 or later) and in Grok Build.
 
 ```sh
-npm install
-npm run package
+wget -O reviewquest.vsix https://github.com/naibaf7/ReviewQuest/releases/download/v0.1.0/reviewquest.vsix
 code --install-extension reviewquest.vsix --force     # or: grok-build --install-extension reviewquest.vsix --force
 ```
+
+To build the package yourself, with Node.js 22 or later, run `npm install` and `npm run package` in a clone of this repository. That writes `reviewquest.vsix`, which you install the same way.
 
 Run **Developer: Reload Window** afterwards, also after every update. If the repository's folder opens in Restricted Mode, trust it first: ReviewQuest runs git and an agent in it, so it stays off until then.
 

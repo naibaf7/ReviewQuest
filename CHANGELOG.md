@@ -4,9 +4,9 @@ Notable changes to ReviewQuest. The format follows [Keep a Changelog](https://ke
 
 Version numbers are `major.minor.patch`. Even minor versions, such as 0.2, are releases. Odd ones, such as 0.1, are pre-releases.
 
-## [Unreleased]
+## [0.1.0] - 2026-12-27
 
-The first version, 0.1.0, will be a pre-release.
+The first version, as a pre-release. It is available on GitHub only, not yet in the extension marketplaces.
 
 ### Added
 
@@ -21,4 +21,4 @@ The first version, 0.1.0, will be a pre-release.
 - Token usage for each review.
 - Points for careful reviewing, which you can turn off.
 
-[Unreleased]: https://github.com/naibaf7/ReviewQuest/commits/main
+[0.1.0]: https://github.com/naibaf7/ReviewQuest/releases/tag/v0.1.0
