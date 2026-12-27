@@ -4,5 +4,6 @@
 !media/*.js
 !media/*.css
 !README.md
+!CHANGELOG.md
 !LICENSE
 !package.json

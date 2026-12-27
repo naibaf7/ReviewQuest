@@ -473,8 +473,8 @@ class App implements vscode.Disposable {
       }
       case 'reloadModels': return this.loadModels(true);
       case 'login': return this.agents.login();
-      case 'settings': return vscode.commands.executeCommand('workbench.action.openSettings', '@ext:reviewquest.reviewquest');
-      case 'shortcuts': return vscode.commands.executeCommand('workbench.action.openGlobalKeybindings', '@ext:reviewquest.reviewquest');
+      case 'settings': return vscode.commands.executeCommand('workbench.action.openSettings', '@ext:Smartapes.reviewquest');
+      case 'shortcuts': return vscode.commands.executeCommand('workbench.action.openGlobalKeybindings', '@ext:Smartapes.reviewquest');
     }
   }
 

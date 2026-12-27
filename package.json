@@ -4,8 +4,16 @@
   "description": "Guided, AI-assisted code review: big pull requests split into short quests, inside VS Code and Grok Build (formerly Cursor).",
   "version": "0.1.0",
   "private": true,
-  "publisher": "reviewquest",
+  "publisher": "Smartapes",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/naibaf7/ReviewQuest.git"
+  },
+  "homepage": "https://github.com/naibaf7/ReviewQuest#readme",
+  "bugs": {
+    "url": "https://github.com/naibaf7/ReviewQuest/issues"
+  },
   "engines": {
     "vscode": "^1.106.0"
   },
@@ -404,7 +412,7 @@
     "watch": "node scripts/build.mjs --watch",
     "typecheck": "tsc -p .",
     "test": "node scripts/build.mjs --tests && node --test \"dist/test/*.test.js\"",
-    "package": "npm run typecheck && node scripts/build.mjs --production && vsce package --no-dependencies --allow-missing-repository -o reviewquest.vsix"
+    "package": "npm run typecheck && node scripts/build.mjs --production && vsce package --no-dependencies -o reviewquest.vsix"
   },
   "dependencies": {
     "markdown-it": "^15.2.2",
