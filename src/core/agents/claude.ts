@@ -1,16 +1,10 @@
 import { runMessages } from './messages';
-import { AgentError, type Agent, type ModelInfo, type RunRequest, type RunResult } from './types';
-
-export interface ClaudeOptions {
-  bin: string;
-  model?: string;
-  effort?: string;
-}
+import { AgentError, type Agent, type CliOptions, type ModelInfo, type RunRequest, type RunResult } from './types';
 
 export class ClaudeAgent implements Agent {
   readonly id = 'claude' as const;
   readonly canFork = true;
-  constructor(private readonly o: ClaudeOptions) {}
+  constructor(private readonly o: CliOptions) {}
 
   args(req: RunRequest): string[] {
     const a = [

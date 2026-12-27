@@ -161,7 +161,7 @@ test('the review still works when the agent does not', async () => {
   const v = s.view();
   assert.equal(v.fallbackReason, 'Not logged in');
   assert.equal(v.progress.total, 3);
-  assert.ok(v.planLoad.state === 'error' && v.planLoad.auth);
+  assert.ok(v.planLoad.state === 'error' && v.planLoad.fix === 'login');
   s.openQuest('q1');
   await s.mark('cleared');
   assert.equal(s.view().progress.done, 1);

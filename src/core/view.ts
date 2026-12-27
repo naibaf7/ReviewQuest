@@ -1,3 +1,4 @@
+import type { Fix } from './agents/types';
 import type { Reward } from './game';
 import type { SavedReview } from './store';
 import type { ContextFill, ModelUsage, PlanLimit, Tokens } from './usage';
@@ -26,7 +27,8 @@ export interface QuestView {
   /** Number of its first chunk. */
   from: number;
 }
-export type Load = { state: 'loading'; activity?: string } | { state: 'error'; message: string; auth?: boolean } | { state: 'ready' };
+
+export type Load = { state: 'loading'; activity?: string } | { state: 'error'; message: string; fix?: Fix } | { state: 'ready' };
 
 export interface UsageView {
   total: Tokens;
@@ -135,7 +137,7 @@ export type ToWebview =
 
 export type FromWebview =
   | { type: 'ready' }
-  | { type: 'start' | 'checkout' | 'pickModel' | 'login' | 'map' | 'finish' | 'next' | 'prev' | 'retry' | 'openPr' | 'writeSummary' | 'copyMarkdown' | 'cancelChat' | 'clearNoise' | 'showDiff' | 'newRound' | 'comeBack' | 'close' | 'conclude' | 'refreshDiscussion' | 'draftFindings' }
+  | { type: 'start' | 'checkout' | 'pickModel' | 'login' | 'install' | 'map' | 'finish' | 'next' | 'prev' | 'retry' | 'openPr' | 'writeSummary' | 'copyMarkdown' | 'cancelChat' | 'clearNoise' | 'showDiff' | 'newRound' | 'comeBack' | 'close' | 'conclude' | 'refreshDiscussion' | 'draftFindings' }
   | { type: 'reply'; id: string; body: string }
   | { type: 'resolve'; id: string; resolved: boolean }
   | { type: 'showThread'; id: string }
@@ -169,6 +171,7 @@ export interface LauncherView {
   openAs: string;
   twoColumns: boolean;
   points: boolean;
+  gitMissing: boolean;
   busy: boolean;
   review?: { title: string; done: number; total: number; finished: boolean; pausedOn?: string; branch: string };
   /** Unfinished reviews other than the open one. */
@@ -176,7 +179,7 @@ export interface LauncherView {
 }
 export type FromLauncher =
   | { type: 'ready' }
-  | { type: 'run'; command: 'start' | 'checkout' | 'comeBack' | 'close' | 'open' | 'finish' | 'typeModel' | 'reloadModels' | 'login' | 'settings' | 'shortcuts' }
+  | { type: 'run'; command: 'start' | 'checkout' | 'comeBack' | 'close' | 'open' | 'finish' | 'typeModel' | 'reloadModels' | 'login' | 'install' | 'installGit' | 'setup' | 'settings' | 'shortcuts' }
   | { type: 'resume'; root: string; key: string }
   | { type: 'forget'; root: string; key: string }
   | { type: 'set'; key: 'agent' | 'model' | 'effort' | 'openAs' | 'alwaysTwoColumns' | 'points.enabled'; value: string | boolean };

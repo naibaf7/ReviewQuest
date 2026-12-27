@@ -1,20 +1,25 @@
 import * as vscode from 'vscode';
-import { EFFORT_LABEL, EFFORTS } from './core/agents/effort';
-import { AgentError } from './core/agents/types';
+import { AGENT_LABEL, BACKENDS, fixLabel } from './core/agents/backends';
+import { EFFORT_LABEL } from './core/agents/effort';
+import { AgentError, fixFor, type Fix } from './core/agents/types';
 import { besideOld, findLine, within } from './core/diff';
 import { ACHIEVEMENTS, currentStreak, levelOf, newProfile, type Profile } from './core/game';
-import { Git } from './core/git';
+import { Git, GitMissing } from './core/git';
+import type { Tool } from './core/install';
 import { reviewMarkdown } from './core/github';
 import { messageOf, ReviewSession } from './core/session';
 import { ProfileStore, ReviewStore } from './core/store';
 import type { BackendId, Chunk, ReviewEvent, ReviewState, Side } from './core/types';
 import type { AppView, FromLauncher, FromWebview, LauncherView, Load } from './core/view';
 import { InlineComments } from './vscode/comments';
-import { AGENT_LABEL, Agents, BACKENDS, config, setConfig } from './vscode/context';
+import { Agents, config, setConfig } from './vscode/context';
 import { TwoColumns } from './vscode/columns';
 import { ChunkEditor, RevisionContent, SCHEME } from './vscode/editor';
+import { NeedsTool, UserError } from './vscode/errors';
 import { Launcher, LAUNCHER_ID } from './vscode/launcher';
-import { checkoutPull, openReview, pickRepo, returnTo, UserError, type Opened } from './vscode/start';
+import { place } from './vscode/place';
+import { Setup } from './vscode/setup';
+import { checkoutPull, openReview, pickRepo, returnTo, type Opened } from './vscode/start';
 import { isGrokBuild, PANEL_ID, ReviewUi, VIEW_ID } from './vscode/ui';
 import { watchHead } from './vscode/watch';
 
@@ -29,6 +34,7 @@ export const deactivate = () => app?.end();
 
 class App implements vscode.Disposable {
   private readonly agents: Agents;
+  private readonly setup: Setup;
   private readonly profiles = new ProfileStore();
   private readonly editor = new ChunkEditor();
   private readonly content = new RevisionContent();
@@ -43,7 +49,8 @@ class App implements vscode.Disposable {
   private session?: ReviewSession;
   private busy?: string;
   private asDiff = false;
-  private found: Record<BackendId, boolean> = { claude: true, grok: true };
+  /** Not looked for yet counts as found, so nothing flashes up as missing at the start. */
+  private found: Partial<Record<BackendId | 'git', boolean>> = {};
   private modelsLoad: Load = { state: 'ready' };
   private lastShown = '';
   private allowGrokConfig = false;
@@ -55,6 +62,7 @@ class App implements vscode.Disposable {
 
   constructor(ctx: vscode.ExtensionContext) {
     this.agents = new Agents(ctx);
+    this.setup = new Setup(this.agents, (tool) => this.toolChanged(tool));
     this.columns = new TwoColumns(ctx.globalState);
     this.comments = new InlineComments(this.editor);
     this.ui = new ReviewUi(ctx.extensionUri, (m) => void this.handle(m));
@@ -67,7 +75,8 @@ class App implements vscode.Disposable {
     command('start', () => this.start());
     command('checkout', () => this.checkout());
     command('pickModel', () => this.agents.pick());
-    command('login', () => this.agents.login());
+    command('login', () => this.setup.login(this.agents.backend));
+    command('setup', () => this.setup.pick());
     command('open', () => this.ui.show());
     command('next', () => this.move(1));
     command('previous', () => this.move(-1));
@@ -90,7 +99,7 @@ class App implements vscode.Disposable {
 
     this.status.command = 'reviewquest.open';
     this.subs.push(
-      this.status, this.editor, this.comments, this.ui,
+      this.status, this.editor, this.comments, this.ui, this.setup,
       vscode.window.registerWebviewViewProvider(VIEW_ID, this.ui, { webviewOptions: { retainContextWhenHidden: true } }),
       vscode.window.registerWebviewViewProvider(LAUNCHER_ID, this.launcher),
       vscode.window.registerWebviewPanelSerializer(PANEL_ID, { deserializeWebviewPanel: async (panel) => (isGrokBuild ? this.ui.adopt(panel) : panel.dispose()) }),
@@ -185,8 +194,19 @@ class App implements vscode.Disposable {
     return config().get<boolean>('points.enabled', true);
   }
   private detectAgent() {
-    this.found = { claude: !!this.agents.find('claude'), grok: !!this.agents.find('grok') };
+    this.found = { git: !!this.setup.find('git') };
+    for (const id of BACKENDS) this.found[id] = !!this.agents.find(id);
     this.refresh();
+  }
+  private toolChanged(tool: Tool) {
+    this.detectAgent();
+    if (tool === this.agents.backend) void this.loadModels(true);
+    if (tool === 'git') void this.listSaved();
+  }
+  private async offer(message: string, tool: Tool, action: Fix) {
+    const button = fixLabel(action, tool);
+    if ((await vscode.window.showErrorMessage(message, button)) !== button) return;
+    return action === 'login' && tool !== 'git' ? this.setup.login(tool) : this.setup.install(tool);
   }
 
   private async guard(fn: () => unknown) {
@@ -194,11 +214,11 @@ class App implements vscode.Disposable {
       await fn();
     } catch (e) {
       if (e instanceof AgentError && e.code === 'cancelled') return;
-      if (e instanceof AgentError && e.code === 'auth') {
-        const login = 'Log in';
-        if ((await vscode.window.showErrorMessage(`${AGENT_LABEL[this.agents.backend]} is not logged in.`, login)) === login) this.agents.login();
-        return;
-      }
+      const fix = fixFor(e);
+      const agent = this.agents.backend;
+      if (fix) return void (await this.offer(fix === 'login' && agent !== 'openai' ? `${AGENT_LABEL[agent]} is not logged in.` : messageOf(e), agent, fix));
+      if (e instanceof NeedsTool) return void (await this.offer(e.message, e.tool, e.action));
+      if (e instanceof GitMissing) return void (await this.offer(`Git was not found ${place()}.`, 'git', 'install'));
       void vscode.window.showErrorMessage(e instanceof UserError ? e.message : `ReviewQuest: ${messageOf(e)}`);
     }
   }
@@ -395,7 +415,7 @@ class App implements vscode.Disposable {
     return {
       gamified: this.gamified,
       asDiff: this.asDiff,
-      agent: { id, label: AGENT_LABEL[id], model: this.agents.model() || 'default', effort: this.agents.effort(), available: this.found[id] },
+      agent: { id, label: AGENT_LABEL[id], model: this.agents.model() || 'default', effort: this.agents.effort(), available: this.found[id] !== false },
       player: this.gamified
         ? {
             ...levelOf(p.points),
@@ -414,16 +434,17 @@ class App implements vscode.Disposable {
     const r = this.session?.view();
     return {
       agent: id,
-      agents: BACKENDS.map((a) => ({ id: a, label: AGENT_LABEL[a], found: this.found[a] })),
+      agents: BACKENDS.map((a) => ({ id: a, label: AGENT_LABEL[a], found: this.found[a] !== false })),
       model: this.agents.model(),
       models: this.agents.known(),
       modelsLoad: this.modelsLoad,
       contextWindow: this.agents.contextWindow(),
       effort: this.agents.effort(),
-      efforts: EFFORTS[id].map((e) => ({ id: e, label: EFFORT_LABEL[e] })),
+      efforts: this.agents.efforts().map((e) => ({ id: e, label: EFFORT_LABEL[e] })),
       openAs: config().get<string>('openAs', 'editor'),
       twoColumns: config().get<boolean>('alwaysTwoColumns', false),
       points: this.gamified,
+      gitMissing: this.found.git === false,
       busy: !!this.busy,
       review: r && { title: `${r.prNumber ? `#${r.prNumber} ` : ''}${r.title}`, done: r.progress.done, total: r.progress.total, finished: !!r.submitted, pausedOn: r.paused?.on, branch: r.paused?.branch ?? r.paused?.commit ?? '' },
       saved: this.saved.filter((x) => !(x.key === this.session?.state.key && x.root === this.opened?.git.root)),
@@ -444,7 +465,7 @@ class App implements vscode.Disposable {
       await this.agents.models(id, refresh);
       done({ state: 'ready' });
     } catch (e) {
-      done({ state: 'error', message: messageOf(e), auth: e instanceof AgentError && e.code === 'auth' });
+      done({ state: 'error', message: messageOf(e), fix: fixFor(e) });
     }
   }
 
@@ -471,8 +492,13 @@ class App implements vscode.Disposable {
         if (name !== undefined) await this.agents.setModel(name);
         return this.refresh(); // puts the dropdown back when nothing was entered
       }
-      case 'reloadModels': return this.loadModels(true);
-      case 'login': return this.agents.login();
+      case 'reloadModels':
+        this.detectAgent();
+        return this.loadModels(true);
+      case 'login': return this.setup.login(this.agents.backend);
+      case 'install': return this.setup.install(this.agents.backend);
+      case 'installGit': return this.setup.install('git');
+      case 'setup': return this.setup.pick();
       case 'settings': return vscode.commands.executeCommand('workbench.action.openSettings', '@ext:Smartapes.reviewquest');
       case 'shortcuts': return vscode.commands.executeCommand('workbench.action.openGlobalKeybindings', '@ext:Smartapes.reviewquest');
     }
@@ -522,7 +548,8 @@ class App implements vscode.Disposable {
       case 'start': return this.start();
       case 'checkout': return this.checkout();
       case 'pickModel': return this.agents.pick();
-      case 'login': return this.agents.login();
+      case 'login': return this.setup.login(this.agents.backend);
+      case 'install': return this.setup.install(this.agents.backend);
       case 'openUrl': return /^https?:\/\//i.test(m.url) ? vscode.env.openExternal(vscode.Uri.parse(m.url)) : undefined;
     }
     if (m.type === 'comeBack') return this.comeBack();

@@ -1,8 +1,8 @@
 {
   "name": "reviewquest",
   "displayName": "ReviewQuest",
-  "description": "Guided, AI-assisted code review: big pull requests split into short quests, inside VS Code and Grok Build (formerly Cursor).",
-  "version": "0.1.0",
+  "description": "Guided, AI-assisted code review: big pull requests split into short quests, with Claude Code, Codex, GitHub Copilot, Antigravity, Grok Build or your own endpoint.",
+  "version": "0.1.1",
   "private": true,
   "publisher": "Smartapes",
   "license": "MIT",
@@ -27,8 +27,14 @@
     "pull request",
     "github",
     "claude",
+    "codex",
+    "copilot",
+    "antigravity",
+    "gemini",
     "grok build",
-    "cursor"
+    "cursor",
+    "openai",
+    "ollama"
   ],
   "extensionKind": [
     "workspace"
@@ -102,6 +108,11 @@
       {
         "command": "reviewquest.login",
         "title": "Log In to the Agent CLI",
+        "category": "ReviewQuest"
+      },
+      {
+        "command": "reviewquest.setup",
+        "title": "Install or Log In to Tools",
         "category": "ReviewQuest"
       },
       {
@@ -305,15 +316,23 @@
           "type": "string",
           "enum": [
             "claude",
-            "grok"
+            "codex",
+            "copilot",
+            "antigravity",
+            "grok",
+            "openai"
           ],
           "enumItemLabels": [
             "Claude Code",
-            "Grok Build"
+            "Codex",
+            "GitHub Copilot",
+            "Antigravity",
+            "Grok Build",
+            "OpenAI-compatible endpoint"
           ],
           "default": "claude",
           "order": 1,
-          "description": "Which CLI assists the review."
+          "description": "Who assists the review."
         },
         "reviewquest.claude.model": {
           "type": "string",
@@ -342,10 +361,91 @@
           "order": 4,
           "description": "Path to the claude executable. Empty finds it automatically."
         },
-        "reviewquest.grok.model": {
+        "reviewquest.codex.model": {
           "type": "string",
           "default": "",
           "order": 5,
+          "description": "Model for the Codex CLI. Empty uses the CLI's default."
+        },
+        "reviewquest.codex.effort": {
+          "type": "string",
+          "enum": [
+            "",
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ],
+          "default": "",
+          "order": 6,
+          "description": "Reasoning effort for Codex. Empty uses the default."
+        },
+        "reviewquest.codex.path": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "order": 7,
+          "description": "Path to the codex executable. Empty finds it automatically."
+        },
+        "reviewquest.copilot.model": {
+          "type": "string",
+          "default": "",
+          "order": 8,
+          "description": "Model for the GitHub Copilot CLI. Empty uses the CLI's default."
+        },
+        "reviewquest.copilot.effort": {
+          "type": "string",
+          "enum": [
+            "",
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ],
+          "default": "",
+          "order": 9,
+          "description": "Reasoning effort for GitHub Copilot. Empty uses the default."
+        },
+        "reviewquest.copilot.path": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "order": 10,
+          "description": "Path to the copilot executable. Empty finds it automatically."
+        },
+        "reviewquest.antigravity.model": {
+          "type": "string",
+          "default": "",
+          "order": 11,
+          "description": "Model for the Antigravity CLI. Empty uses the CLI's default."
+        },
+        "reviewquest.antigravity.effort": {
+          "type": "string",
+          "enum": [
+            "",
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ],
+          "default": "",
+          "order": 12,
+          "description": "Reasoning effort for Antigravity. Empty uses the default."
+        },
+        "reviewquest.antigravity.path": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "order": 13,
+          "description": "Path to the agy executable. Empty finds it automatically."
+        },
+        "reviewquest.grok.model": {
+          "type": "string",
+          "default": "",
+          "order": 14,
           "description": "Model for the Grok Build CLI. Empty uses the CLI's default."
         },
         "reviewquest.grok.effort": {
@@ -358,15 +458,42 @@
             "xhigh"
           ],
           "default": "",
-          "order": 6,
+          "order": 15,
           "description": "Reasoning effort for Grok Build. Empty uses the default."
         },
         "reviewquest.grok.path": {
           "type": "string",
           "default": "",
           "scope": "machine",
-          "order": 7,
+          "order": 16,
           "description": "Path to the grok executable. Empty finds it automatically."
+        },
+        "reviewquest.openai.url": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "order": 17,
+          "markdownDescription": "Address of a server with an OpenAI-compatible API, such as `https://api.openai.com/v1`. The code under review is sent there. Enter the API key with **ReviewQuest: Install or Log In to Tools**, not here."
+        },
+        "reviewquest.openai.model": {
+          "type": "string",
+          "default": "",
+          "order": 18,
+          "description": "Model for the OpenAI-compatible endpoint, as the server names it."
+        },
+        "reviewquest.openai.effort": {
+          "type": "string",
+          "enum": [
+            "",
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ],
+          "default": "",
+          "order": 19,
+          "description": "Reasoning effort for the OpenAI-compatible endpoint. Empty sends none, which every server accepts."
         },
         "reviewquest.openAs": {
           "type": "string",
@@ -379,26 +506,26 @@
             "A side-by-side diff"
           ],
           "default": "editor",
-          "order": 8,
+          "order": 20,
           "description": "How each chunk opens."
         },
         "reviewquest.alwaysTwoColumns": {
           "type": "boolean",
           "default": false,
-          "order": 9,
+          "order": 21,
           "markdownDescription": "Keep diffs in two columns even in a narrow editor. While you review in the diff view, this turns off `#diffEditor.useInlineViewWhenSpaceIsLimited#` in your user settings, and puts it back afterwards."
         },
         "reviewquest.points.enabled": {
           "type": "boolean",
           "default": true,
-          "order": 10,
+          "order": 22,
           "description": "Show points, level, streak and milestones. The progress bar is always there."
         },
         "reviewquest.diffBudget": {
           "type": "number",
           "default": 400000,
           "minimum": 20000,
-          "order": 11,
+          "order": 23,
           "description": "Most characters of diff sent to the agent at once. Longer diffs are shortened, and the agent opens files as needed."
         }
       }

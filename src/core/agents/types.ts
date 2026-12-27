@@ -1,6 +1,10 @@
 import type { BackendId } from '../types';
 import type { RunUsage } from '../usage';
 
+/** What the user can do about an error, for a button next to it. */
+export type Fix = 'login' | 'install';
+export const fixFor = (e: unknown): Fix | undefined => (!(e instanceof AgentError) ? undefined : e.code === 'auth' ? 'login' : e.code === 'not-found' ? 'install' : undefined);
+
 export type AgentErrorCode = 'not-found' | 'auth' | 'session-missing' | 'cancelled' | 'bad-output' | 'failed';
 
 export class AgentError extends Error {
@@ -35,6 +39,16 @@ export interface RunResult {
 export interface ModelInfo {
   id: string;
   label: string;
+  /** Only where the agent says so. */
+  contextWindow?: number;
+  /** The efforts this model takes. Undefined when that is not known. */
+  efforts?: string[];
+}
+/** What every agent that is a program needs to know. */
+export interface CliOptions {
+  bin: string;
+  model?: string;
+  effort?: string;
 }
 export interface Agent {
   readonly id: BackendId;

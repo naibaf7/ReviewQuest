@@ -9,7 +9,7 @@ Guided, AI-assisted code review inside VS Code and Grok Build, the editor former
 ReviewQuest is not in the extension marketplaces yet. Download the package from [GitHub](https://github.com/naibaf7/ReviewQuest/releases) and install it. The same package works in VS Code (1.106 or later) and in Grok Build.
 
 ```sh
-wget -O reviewquest.vsix https://github.com/naibaf7/ReviewQuest/releases/download/v0.1.0/reviewquest.vsix
+wget -O reviewquest.vsix https://github.com/naibaf7/ReviewQuest/releases/download/v0.1.1/reviewquest.vsix
 code --install-extension reviewquest.vsix --force     # or: grok-build --install-extension reviewquest.vsix --force
 ```
 
@@ -17,16 +17,19 @@ To build the package yourself, with Node.js 22 or later, run `npm install` and `
 
 Run **Developer: Reload Window** afterwards, also after every update. If the repository's folder opens in Restricted Mode, trust it first: ReviewQuest runs git and an agent in it, so it stays off until then.
 
-With WSL, SSH or a dev container, ReviewQuest runs next to the code. Install it from a terminal in that window, and have git, the agent CLI and its login there too.
+With WSL, SSH or a dev container, ReviewQuest runs next to the code. Install it from a terminal in that window. Git, the agent CLI and its login have to be there too, not only on your own computer.
 
-You need git, plus at least one agent CLI that is logged in:
+You need git, plus one agent: either a CLI from this table that is logged in, or [your own endpoint](#openai-compatible-endpoints). If a CLI is missing, the panel behind the ReviewQuest icon offers to install it: that opens a terminal with the command for your system filled in, and you press Enter to run it. **Install or log in to tools** in the same panel lists everything, including the optional GitHub CLI.
 
 | Agent | Found automatically in |
 | --- | --- |
 | Claude Code (`claude`) | `PATH`, the usual install locations, and the Claude Code editor extension |
+| Codex (`codex`) | `PATH`, the usual install locations, and the Codex editor extension |
+| GitHub Copilot (`copilot`) | `PATH` and the usual install locations. The Copilot in VS Code does not include it |
+| Antigravity (`agy`) | `PATH` and the usual install locations. The Antigravity app does not include it |
 | Grok Build (`grok`) | `PATH`, `~/.grok/bin` and `~/.local/bin` |
 
-The Grok Build editor does not come with `grok`. Install it from [docs.grok.com/build](https://docs.grok.com/build), or turn an existing Cursor CLI into it with `cursor-agent update --channel grok`.
+The Grok Build editor does not come with `grok`, so it needs installing there as well. An existing Cursor CLI is turned into it with `cursor-agent update --channel grok`.
 
 If you are not logged in to the agent yet, run **ReviewQuest: Log In to the Agent CLI** from the command palette. For pull requests, sign in to GitHub when the editor asks. `GITHUB_TOKEN` and the `gh` CLI's login are used if they are available.
 
@@ -83,23 +86,42 @@ Open review threads show up on their lines in the editor and in the panel, along
 
 Each agent remembers its own model and effort, and you can switch in the middle of a review. **ReviewQuest: Choose Agent, Model and Effort** in the command palette does the same as the panel behind the ReviewQuest icon.
 
-These settings are only in the editor's settings:
+With Claude Code, Codex, Grok Build and your own endpoint, the next quest is prepared while you read or chat. Copilot and Antigravity work on one thing at a time, because their conversations cannot branch. Antigravity can open files but not search them.
+
+### OpenAI-compatible endpoints
+
+Any server with OpenAI's chat completions API works: a provider, a company gateway, or a model on your own computer, for example with Ollama, LM Studio or vLLM.
+
+1. Choose **OpenAI-compatible endpoint** as the agent behind the ReviewQuest icon, then click **Set up**.
+2. Enter the address, which usually ends in `/v1` (`http://localhost:11434/v1` for Ollama), and the API key if the server needs one.
+3. Choose a model. One that supports tool calls can open and search files in the repository. Others only see the diff.
+
+The key is kept in the editor's secret storage and only sent to that server. With WSL, SSH or a container, `localhost` is the remote machine, not your own computer.
+
+Reviews need a model with a large context. Ollama shortens prompts that do not fit without saying so; ReviewQuest stops with an error when it notices. Raise `OLLAMA_CONTEXT_LENGTH` on the server, or lower `reviewquest.diffBudget`.
+
+### Other settings
+
+These are only in the editor's settings:
 
 | Setting | |
 | --- | --- |
-| `reviewquest.claude.path`, `reviewquest.grok.path` | Where the agent CLI is, if it is not found automatically |
+| `reviewquest.claude.path`, and the same for `codex`, `copilot`, `antigravity` and `grok` | Where the agent CLI is, if it is not found automatically |
 | `reviewquest.diffBudget` | Most characters of diff sent to the agent at once, 400,000 by default. Longer diffs are shortened, and the agent opens files as needed. |
 
 ## Token usage
 
 The top of the panel shows what the review has used so far, across all rounds. Open it for the split per model.
 
-| | Claude Code | Grok Build |
-| --- | --- | --- |
-| Tokens: new, cached, output | yes | yes |
-| Cost at API prices | yes | when Grok Build reports it |
-| Context window and how full it is | yes | size always, how full only after replies without file reads |
-| Subscription limits | yes | not reported |
+| | Tokens: new, cached, output | Cost | Context window |
+| --- | --- | --- | --- |
+| Claude Code | yes | yes, at API prices | size and how full it is |
+| Grok Build | yes | when Grok Build reports it | size; how full only after replies without file reads |
+| Codex | yes | no | size |
+| Copilot, Antigravity | yes | no | no |
+| Your own endpoint | when the server reports them | when the server reports it | when the server's model list includes it |
+
+Subscription limits are shown for Claude Code only.
 
 ## Progress and points
 
@@ -109,12 +131,21 @@ The bar at the top shows how much of the change you have covered, with one segme
 
 - Review state, with drafts, chats and the unposted summary: `.git/reviewquest/` in the repository. It is never committed, and VS Code and Grok Build share it.
 - Points: `~/.reviewquest/profile.json`.
+- Conversations with your own endpoint: `~/.reviewquest/sessions/`, deleted after 60 days without use. The agent CLIs keep their own.
 
-The diff, the PR description and any files the agent opens go to the provider of the agent you choose.
+The diff, the PR description and any files the agent opens go to the provider of the agent you choose, or to the server you entered.
 
 ## Reviewing code you do not trust
 
-The agent gets read-only tools. Claude Code also ignores settings, hooks and MCP servers that come with the repository. Grok Build ignores the Cursor and Claude hooks and MCP servers of the repository. It only starts the ones from `.grok/` and `.mcp.json` if you marked the repository as trusted in Grok Build yourself. If a change edits those files, ReviewQuest asks before starting it. In a trusted repository, a change can still edit a script that one of your existing hooks runs, so do not trust repositories that take changes from strangers.
+The agent gets read-only access. Settings, hooks and MCP servers that come with a repository could start programs on your computer, so ReviewQuest keeps them off:
+
+- **Claude Code** ignores them.
+- **Codex** treats the repository as untrusted during reviews, even if you trusted it before. It may run commands to read files, in a sandbox without write or network access. Your own MCP servers are off too.
+- **Copilot and Antigravity** run from an empty folder and can only read the repository from there. Antigravity can also read the system's temporary folder.
+- **Your own endpoint** only gets ReviewQuest's tools to read, list and search files in the repository. They leave out `.git` and files git ignores, such as `.env`.
+- **Grok Build** needs some care, as described below.
+
+Grok Build ignores the Cursor and Claude hooks and MCP servers of the repository. It only starts the ones from `.grok/` and `.mcp.json` if you marked the repository as trusted in Grok Build yourself. If a change edits those files, ReviewQuest asks before starting it. In a trusted repository, a change can still edit a script that one of your existing hooks runs, so do not trust repositories that take changes from strangers.
 
 ## Development
 

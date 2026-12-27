@@ -1,5 +1,6 @@
 import { execFile } from 'node:child_process';
 import * as path from 'node:path';
+import { findProgram } from './find';
 import type { RepoRef } from './types';
 
 export class GitError extends Error {
@@ -8,6 +9,8 @@ export class GitError extends Error {
     return /would be overwritten/.test(this.message) ? [...this.message.matchAll(/^\t(.+)$/gm)].map((m) => m[1]) : [];
   }
 }
+
+export class GitMissing extends GitError {}
 
 /** A range that can be reviewed without a pull request. `from` is a commit, or the empty tree for "all". */
 export interface LocalScope {
@@ -185,10 +188,15 @@ export function parseRemote(url: string): RepoRef | undefined {
 function run(cwd: string, args: string[], timeout = 0): Promise<string> {
   return new Promise((resolve, reject) =>
     execFile(
-      'git',
+      findProgram('git') ?? 'git',
       args,
       { cwd, timeout, maxBuffer: 512 * 1024 * 1024, windowsHide: true, env: { ...process.env, GIT_TERMINAL_PROMPT: '0', LC_ALL: 'C' } },
-      (err, stdout, stderr) => (err ? reject(new GitError(stderr.trim() || err.message)) : resolve(stdout)),
+      (err, stdout, stderr) => {
+        if (!err) return resolve(stdout);
+        // macOS has a stand-in for git that only asks for the developer tools.
+        const missing = (err.code as unknown) === 'ENOENT' ? !findProgram('git') : /xcode-select|xcrun: error/.test(stderr);
+        reject(missing ? new GitMissing('Git was not found') : new GitError(stderr.trim() || err.message));
+      },
     ),
   );
 }

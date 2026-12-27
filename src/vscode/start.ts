@@ -1,12 +1,15 @@
 import * as path from 'node:path';
 import * as vscode from 'vscode';
 import { parseDiff, toChunks } from '../core/diff';
-import { Git, GitError, type LocalScope } from '../core/git';
+import { findProgram } from '../core/find';
+import { Git, GitError, GitMissing, type LocalScope } from '../core/git';
 import type { GitHub, PullSummary } from '../core/github';
 import { freshState, messageOf, nextRound, type NewReview } from '../core/session';
 import { branchesOf, ReviewStore } from '../core/store';
 import type { BackendId, PullRequest, RemoteThread, RepoRef, ReviewState } from '../core/types';
 import { connectGitHub } from './context';
+import { NeedsTool, UserError } from './errors';
+import { place } from './place';
 
 export interface Opened {
   git: Git;
@@ -17,8 +20,6 @@ export interface Opened {
 }
 type Report = (message: string) => void;
 
-/** An expected dead end, shown to the user as is. */
-export class UserError extends Error {}
 
 export async function pickRepo(): Promise<Git | undefined> {
   const active = vscode.window.activeTextEditor?.document.uri;
@@ -32,7 +33,8 @@ export async function pickRepo(): Promise<Git | undefined> {
   }
   try {
     return await Git.open(target.uri.fsPath);
-  } catch {
+  } catch (e) {
+    if (e instanceof GitMissing) throw new NeedsTool(`Git was not found ${place()}. ReviewQuest needs it to read your changes.`, 'git');
     throw new UserError(`${target.name} is not a git repository with commits.`);
   }
 }
@@ -46,7 +48,7 @@ async function connect(git: Git) {
     return { remotes, github, repo: remote.repo, remote: remote.name };
   } catch (e) {
     void vscode.window.showWarningMessage(`GitHub is not reachable, so this review stays local for now: ${messageOf(e)}`);
-    return { remotes, repo: remote.repo, remote: remote.name };
+    return { remotes, repo: remote.repo, remote: remote.name, unreachable: true };
   }
 }
 
@@ -328,7 +330,12 @@ async function askCarry(message: string, skipped: string, sawAll = true): Promis
 /** Choose an open PR and check it out on a local branch. Returns false when cancelled. */
 export async function checkoutPull(git: Git): Promise<boolean> {
   const conn = await connect(git);
-  if (!conn.github || !conn.remotes) throw new UserError('Connect a GitHub remote and sign in to list pull requests.');
+  if (!conn.repo) throw new UserError('This repository has no GitHub remote to list pull requests from.');
+  if (!conn.github) {
+    if (conn.unreachable) return false; // already explained
+    const gh = !!findProgram('gh');
+    throw new NeedsTool(`Sign in to GitHub to list pull requests. If the editor cannot do that ${place()}, ${gh ? 'log in' : 'install and log in'} with the GitHub CLI, then try again.`, 'gh', gh ? 'login' : 'install');
+  }
   const { github } = conn;
   const remote = conn.remotes.find((r) => r.repo === github.repo)!.name;
   type Item = vscode.QuickPickItem & { pull: PullSummary };

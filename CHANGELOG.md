@@ -4,6 +4,21 @@ Notable changes to ReviewQuest. The format follows [Keep a Changelog](https://ke
 
 Version numbers are `major.minor.patch`. Even minor versions, such as 0.2, are releases. Odd ones, such as 0.1, are pre-releases.
 
+## [0.1.1] - 2026-12-27
+
+A pre-release, on GitHub only.
+
+### Added
+
+- Codex, GitHub Copilot and Antigravity as agents, each with its own model and effort.
+- Any server with an OpenAI-compatible API as the agent, including models on your own computer.
+- Help with installing and logging in to Git, the agent CLIs and the GitHub CLI. ReviewQuest fills in the command for your system, and you run it.
+
+### Changed
+
+- Messages about a missing tool say where ReviewQuest looked, such as in the dev container, and when an editor does not include the CLI of the same name.
+- In WSL, SSH and containers, logging in to Grok Build uses a code instead of opening a browser.
+
 ## [0.1.0] - 2026-12-27
 
 The first version, as a pre-release. It is available on GitHub only, not yet in the extension marketplaces.
@@ -21,4 +36,5 @@ The first version, as a pre-release. It is available on GitHub only, not yet in 
 - Token usage for each review.
 - Points for careful reviewing, which you can turn off.
 
+[0.1.1]: https://github.com/naibaf7/ReviewQuest/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/naibaf7/ReviewQuest/releases/tag/v0.1.0

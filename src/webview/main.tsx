@@ -1,8 +1,9 @@
 import { render } from 'preact';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { AGENT_LABEL, fixLabel } from '../core/agents/backends';
 import type { Reward } from '../core/game';
-import type { Chunk, Draft, FocusSeverity, RemoteComment, RemoteThread, ReviewEvent, Side } from '../core/types';
+import type { BackendId, Chunk, Draft, FocusSeverity, RemoteComment, RemoteThread, ReviewEvent, Side } from '../core/types';
 import type { AppView, ChunkRef, FromWebview, Load, PlayerView, QuestView, ReviewView, ToWebview, UsageView } from '../core/view';
 import { PR_ITSELF } from '../core/view';
 import { ago, tokens, usd } from './format';
@@ -103,14 +104,14 @@ const Section = ({ title, aside, children }: { title: string; aside?: ComponentC
   </section>
 );
 
-function LoadState({ load, what }: { load: Load; what: string }) {
+function LoadState({ load, what, agent }: { load: Load; what: string; agent: BackendId }) {
   if (load.state === 'loading') return <Spinner label={load.activity ? `${what}: ${load.activity}` : what} />;
   if (load.state === 'error')
     return (
       <div class="notice error" role="alert">
         <p>{load.message}</p>
         <div class="row">
-          {load.auth && <button onClick={() => send({ type: 'login' })}>Log in</button>}
+          {load.fix && <button onClick={() => send({ type: load.fix! })}>{fixLabel(load.fix, agent)}</button>}
           <button class="secondary" onClick={() => send({ type: 'retry' })}>Try again</button>
         </div>
       </div>
@@ -122,7 +123,8 @@ function AgentLine({ view }: { view: AppView }) {
   const a = view.agent;
   return (
     <p class="agent muted">
-      {a.available ? `Assisted by ${a.label}, ${a.model} model${a.effort ? `, ${a.effort} effort` : ''}` : `The ${a.label} CLI was not found`}
+      {a.available ? `Assisted by ${a.label}, ${a.model} model${a.effort ? `, ${a.effort} effort` : ''}` : a.id === 'openai' ? 'No endpoint is set up' : `The ${a.label} CLI was not found`}
+      {!a.available && <button class="link" onClick={() => send({ type: 'install' })}>{fixLabel('install', a.id)}</button>}
       <button class="link" onClick={() => send({ type: 'pickModel' })}>Change</button>
     </p>
   );
@@ -191,7 +193,7 @@ function Usage({ u }: { u: UsageView }) {
   if (!all && !u.unreported) return null;
   const c = u.context;
   const fill = c ? c.used / c.window : 0;
-  const grok = u.models.some((m) => m.backend === 'grok' && m.costUsd === undefined);
+  const free = [...new Set(u.models.filter((m) => m.costUsd === undefined).map((m) => AGENT_LABEL[m.backend as BackendId] ?? 'Cursor'))];
   return (
     <details class="usage">
       <summary>
@@ -215,7 +217,7 @@ function Usage({ u }: { u: UsageView }) {
       {c && <p>This conversation fills {tokens(c.used)} of the model's {tokens(c.window)} token context.{fill >= 0.8 && ' It is nearly full, so older details may get summarised.'}</p>}
       {u.limits.map((l) => <p key={l.name}>{l.name}: {Math.round(l.used * 100)}% used{l.resetsAt ? `, resets ${when(l.resetsAt)}` : ''}</p>)}
       {u.costUsd !== undefined && <p class="muted">Cost is an estimate at API prices. On a subscription, usage counts towards your limits instead.</p>}
-      {grok && <p class="muted">Grok Build does not always report a cost, so it may be missing here.</p>}
+      {free.length > 0 && <p class="muted">Not reported, so not included in a cost: {free.join(', ')}.</p>}
       {u.unreported > 0 && <p class="muted">{u.unreported} run{u.unreported === 1 ? '' : 's'} did not report usage and {u.unreported === 1 ? 'is' : 'are'} not included.</p>}
     </details>
   );
@@ -306,11 +308,11 @@ function Overview({ r, view }: { r: ReviewView; view: AppView }) {
         {r.carried > 0 && ` · ${r.carried} chunks unchanged since last round`}
         {r.base && <small>Compared with {r.base}</small>}
       </p>
-      {r.planLoad.state !== 'ready' && !r.fallbackReason && <LoadState load={r.planLoad} what="Reading the whole change" />}
+      {r.planLoad.state !== 'ready' && !r.fallbackReason && <LoadState agent={view.agent.id} load={r.planLoad} what="Reading the whole change" />}
       {r.fallbackReason && (
         <>
           <div class="notice">The agent could not plan this review, so the changes are grouped by folder. You can carry on without it, or try again.</div>
-          <LoadState load={r.planLoad.state === 'loading' ? r.planLoad : { state: 'error', message: r.fallbackReason, auth: r.planLoad.state === 'error' && r.planLoad.auth }} what="Reading the whole change" />
+          <LoadState agent={view.agent.id} load={r.planLoad.state === 'loading' ? r.planLoad : { state: 'error', message: r.fallbackReason, fix: r.planLoad.state === 'error' ? r.planLoad.fix : undefined }} what="Reading the whole change" />
         </>
       )}
       {r.intent && <p class="intent">{r.intent}</p>}
@@ -508,7 +510,7 @@ function Quest({ r, view, stream, compose, clearCompose }: { r: ReviewView; view
         </div>
         {chunk.path.includes('/') && <p class="muted path">{chunk.path}</p>}
 
-        <LoadState load={q.load} what="Looking into these changes" />
+        <LoadState agent={view.agent.id} load={q.load} what="Looking into these changes" />
         {info.noise && (
           <div class="notice">
             <p>These files are machine-written. Skim them for surprises, then clear them together.</p>

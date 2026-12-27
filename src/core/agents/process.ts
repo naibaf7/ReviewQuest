@@ -86,7 +86,8 @@ export function stream(bin: string, args: string[], o: StreamOptions): Promise<{
 
 export function classify(message: string): AgentError {
   const m = message.trim().replace(/^Error:\s*/, '') || 'The agent failed without an error message.';
-  if (/no (conversation|session) found|session .*not found|chat .*not found|unknown (chat|session)/i.test(m)) return new AgentError(m, 'session-missing');
-  if (/not logged in|not signed in|not authenticated|authentication required|please run \/login|invalid api key|oauth token|unauthenticated|\b401\b/i.test(m)) return new AgentError(m, 'auth');
+  if (/no (conversation|session|rollout) found|no session, task, or name matched|(session|conversation|chat) .*not found|unknown (chat|session)/i.test(m)) return new AgentError(m, 'session-missing');
+  if (/not logged in|no authentication information|authentication failed|not signed in|not authenticated|authentication required|please run \/login|invalid api key|oauth token|unauthenticated|\b401\b/i.test(m)) return new AgentError(m, 'auth');
+  if (/unexpected argument|unknown option|flag provided but not defined/i.test(m)) return new AgentError(`${m.split('\n')[0]}\nThis version of the agent may be too old for ReviewQuest. Update it and try again.`, 'failed');
   return new AgentError(m, 'failed');
 }

@@ -1,6 +1,7 @@
 import { render } from 'preact';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
+import { fixLabel } from '../core/agents/backends';
 import type { FromLauncher, LauncherView } from '../core/view';
 import { ago, tokens } from './format';
 import './style.css';
@@ -28,20 +29,22 @@ function AgentFields({ v }: { v: LauncherView }) {
   const load = v.modelsLoad;
   const name = v.agents.find((a) => a.id === v.agent)!;
   const models: [string, string][] = v.models.map((m) => [m.id, m.label]);
-  if (!models.some(([id]) => id === '')) models.unshift(['', 'Default']);
+  const endpoint = v.agent === 'openai';
+  if (!models.some(([id]) => id === '')) models.unshift(['', endpoint ? 'Choose a model…' : 'Default']);
   if (!models.some(([id]) => id === v.model)) models.push([v.model, v.model]);
   return (
     <>
-      <Select id="agent" label="Agent" value={v.agent} options={v.agents.map((a) => [a.id, a.found ? a.label : `${a.label} (not found)`])} onChange={(x) => set('agent', x)} />
+      <Select id="agent" label="Agent" value={v.agent} options={v.agents.map((a) => [a.id, a.found ? a.label : `${a.label} (${a.id === 'openai' ? 'not set up' : 'not found'})`])} onChange={(x) => set('agent', x)} />
       <Select id="model" label="Model" value={v.model} options={[...models, [OTHER, 'Other…']]} onChange={(x) => (x === OTHER ? run('typeModel')() : set('model', x))} />
       {v.contextWindow && <p class="muted hint">{tokens(v.contextWindow)} token context</p>}
       <Select id="effort" label="Effort" value={v.effort} options={[['', 'Default'], ...v.efforts.map((e): [string, string] => [e.id, e.label])]} onChange={(x) => set('effort', x)} />
+      {endpoint && name.found && load.state !== 'error' && <button class="link" onClick={run('install')}>Change address or key</button>}
       {load.state === 'loading' && <p class="muted" role="status">Loading {name.label} models…</p>}
       {load.state === 'error' && (
         <div class="notice" role="alert">
-          <p>{load.auth ? `Log in to ${name.label} to see its models and use it for reviews.` : load.message}</p>
+          <p>{load.fix === 'login' && !endpoint ? `Log in to ${name.label} to see its models and use it for reviews.` : load.message}</p>
           <div class="row">
-            {load.auth && <button onClick={run('login')}>Log in</button>}
+            {load.fix && <button onClick={run(load.fix)}>{fixLabel(load.fix, v.agent)}</button>}
             <button class="secondary" onClick={run('reloadModels')}>Try again</button>
           </div>
         </div>
@@ -107,6 +110,12 @@ function App() {
         </section>
       )}
       <Section title={r ? 'Start another review' : 'Start a review'}>
+        {v.gitMissing && (
+          <div class="notice" role="alert">
+            <p>Git was not found. ReviewQuest needs it to read your changes.</p>
+            <button onClick={run('installGit')}>Install</button>
+          </div>
+        )}
         <AgentFields v={v} />
         <button class={`wide ${r ? 'secondary' : ''}`} disabled={v.busy} onClick={run('start')}>Review the current branch</button>
         <button class="wide secondary" disabled={v.busy} onClick={run('checkout')}>Check out a pull request…</button>
@@ -127,6 +136,7 @@ function App() {
           Show points and milestones
         </label>
         <div class="more">
+          <button class="link" onClick={run('setup')}>Install or log in to tools</button>
           <button class="link" onClick={run('settings')}>All settings</button>
           <button class="link" onClick={run('shortcuts')}>Keyboard shortcuts</button>
         </div>

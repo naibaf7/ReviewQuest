@@ -154,7 +154,7 @@ export interface RoundRecord {
   url?: string;
 }
 
-export type BackendId = 'claude' | 'grok';
+export type BackendId = 'claude' | 'codex' | 'copilot' | 'antigravity' | 'grok' | 'openai';
 
 export interface ReviewState {
   version: 1;

@@ -1,16 +1,9 @@
-import * as fs from 'node:fs/promises';
 import * as os from 'node:os';
-import * as path from 'node:path';
-import { extractJson } from './json';
+import { withTemp } from './folder';
+import { insistOnJson, tryJson } from './json';
 import { runMessages } from './messages';
 import { classify, stream } from './process';
-import { AgentError, type Agent, type ModelInfo, type RunRequest, type RunResult } from './types';
-
-export interface GrokOptions {
-  bin: string;
-  model?: string;
-  effort?: string;
-}
+import { AgentError, type Agent, type CliOptions, type ModelInfo, type RunRequest, type RunResult } from './types';
 
 /**
  * Grok Build also reads the settings other agents keep in a repository. Their hooks and MCP servers are programs,
@@ -22,7 +15,7 @@ for (const from of ['CURSOR', 'CLAUDE', 'CODEX']) for (const what of ['HOOKS', '
 export class GrokAgent implements Agent {
   readonly id = 'grok' as const;
   readonly canFork = true;
-  constructor(private readonly o: GrokOptions) {}
+  constructor(private readonly o: CliOptions) {}
 
   args(req: RunRequest, promptFile: string): string[] {
     const a = [
@@ -39,32 +32,16 @@ export class GrokAgent implements Agent {
     return a;
   }
 
-  async run(req: RunRequest): Promise<RunResult> {
-    const first = await this.once(req);
-    if (!req.schema) return first;
-    if (first.json !== undefined) return first;
-    // Not every model it offers can be held to a schema.
-    const again = await this.once({
-      ...req,
-      resume: first.sessionId ?? req.resume,
-      fork: false,
-      onText: undefined,
-      prompt: `Your last reply was not valid JSON. Send the same answer again as one JSON object and nothing else: no prose, no code fence. It must match this JSON Schema:\n${JSON.stringify(req.schema)}`,
-    });
-    if (again.json === undefined) throw new AgentError('Grok Build did not return valid JSON.', 'bad-output');
-    return again;
+  run(req: RunRequest): Promise<RunResult> {
+    return insistOnJson(req, (r) => this.once(r), 'Grok Build'); // not every model it offers can be held to a schema
   }
 
-  private async once(req: RunRequest): Promise<RunResult> {
-    const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'reviewquest-'));
-    try {
-      const file = path.join(dir, 'prompt.md');
-      await fs.writeFile(file, req.prompt, { mode: 0o600 });
-      const r = await runMessages({ bin: this.o.bin, args: this.args(req, file), env: ENV, cost: 'run', describe }, req);
+  private once(req: RunRequest): Promise<RunResult> {
+    return withTemp(async (write) => {
+      const args = this.args(req, await write('prompt.md', req.prompt));
+      const r = await runMessages({ bin: this.o.bin, args, env: ENV, cost: 'run', describe }, req);
       return { text: r.text, sessionId: r.sessionId, json: req.schema && (r.structured ?? tryJson(r.said || r.text)) };
-    } finally {
-      await fs.rm(dir, { recursive: true, force: true });
-    }
+    });
   }
 
   async models(): Promise<ModelInfo[]> {
@@ -86,14 +63,6 @@ export function parseModels(lines: string[]): ModelInfo[] {
     models.push({ id: m[1], label: note || m[1] });
   }
   return models;
-}
-
-function tryJson(text: string): unknown {
-  try {
-    return extractJson(text);
-  } catch {
-    return undefined;
-  }
 }
 
 function describe(tool: string, input: any): string {

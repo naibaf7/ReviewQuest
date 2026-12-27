@@ -1,15 +1,22 @@
 import { execFile } from 'node:child_process';
 import * as vscode from 'vscode';
+import { AntigravityAgent } from '../core/agents/antigravity';
+import { AGENT_LABEL, BACKENDS, toBackend } from '../core/agents/backends';
 import { ClaudeAgent } from '../core/agents/claude';
+import { CodexAgent } from '../core/agents/codex';
+import { CopilotAgent } from '../core/agents/copilot';
 import { discover, hasCursorCli } from '../core/agents/discover';
 import { EFFORT_LABEL, EFFORTS, validModel } from '../core/agents/effort';
 import { GrokAgent } from '../core/agents/grok';
-import { AgentError, type Agent, type ModelInfo } from '../core/agents/types';
+import { cleanUrl, EndpointAgent } from '../core/agents/openai';
+import { AgentError, type Agent, type CliOptions, type ModelInfo } from '../core/agents/types';
+import { findProgram } from '../core/find';
 import { GitHub, GitHubError } from '../core/github';
 import type { BackendId, RepoRef } from '../core/types';
+import { place } from './place';
+import { isGrokBuild } from './ui';
 
-export const AGENT_LABEL: Record<BackendId, string> = { claude: 'Claude Code', grok: 'Grok Build' };
-export const BACKENDS: BackendId[] = ['claude', 'grok'];
+const CLI: Record<Exclude<BackendId, 'openai'>, new (o: CliOptions) => Agent> = { claude: ClaudeAgent, codex: CodexAgent, copilot: CopilotAgent, antigravity: AntigravityAgent, grok: GrokAgent };
 
 export const config = () => vscode.workspace.getConfiguration('reviewquest');
 
@@ -24,8 +31,7 @@ export class Agents {
   constructor(private readonly ctx: vscode.ExtensionContext) {}
 
   get backend(): BackendId {
-    // The setting may still say "cursor", which is what Grok Build was called.
-    return config().get<string>('agent', 'claude') === 'claude' ? 'claude' : 'grok';
+    return toBackend(config().get<string>('agent', 'claude'));
   }
   model(id = this.backend) {
     return config().get<string>(`${id}.model`, '').trim();
@@ -33,28 +39,57 @@ export class Agents {
   effort(id = this.backend) {
     return config().get<string>(`${id}.effort`, '').trim();
   }
-  find(id = this.backend) {
+  /** Where the agent is: a program, or the address of an endpoint. Undefined when it still has to be set up. */
+  find(id = this.backend): string | undefined {
+    if (id === 'openai') return this.endpoint;
     return discover(id, {
       configured: config().get<string>(`${id}.path`, '').trim() || undefined,
       claudeExtension: vscode.extensions.getExtension('anthropic.claude-code')?.extensionPath,
+      codexExtension: vscode.extensions.getExtension('openai.chatgpt')?.extensionPath,
     });
   }
-  create(id = this.backend): Agent {
+  /** Only from the user's own settings, so a repository cannot send code or the API key anywhere. */
+  get endpoint(): string | undefined {
+    const s = config().inspect<string>('openai.url');
+    return cleanUrl(s?.globalValue ?? '');
+  }
+  private keyName(url: string) {
+    return `openai.key:${new URL(url).origin}`;
+  }
+  /** Each server only ever gets the key that was entered for it. */
+  async endpointKey(url: string): Promise<string | undefined> {
+    return (await this.ctx.secrets.get(this.keyName(url))) || (new URL(url).origin === 'https://api.openai.com' ? process.env.OPENAI_API_KEY : undefined);
+  }
+  async setEndpoint(url: string) {
+    await config().update('openai.url', url, vscode.ConfigurationTarget.Global);
+  }
+  async setEndpointKey(url: string, key: string) {
+    await (key ? this.ctx.secrets.store(this.keyName(url), key) : this.ctx.secrets.delete(this.keyName(url)));
+  }
+
+  private createEndpoint(listing: boolean): Agent {
+    const url = this.endpoint;
+    const model = this.model('openai');
+    const effort = this.effort('openai');
+    if (!url) throw new AgentError('No endpoint is set up yet. ReviewQuest needs its address, and an API key if the server asks for one.', 'not-found');
+    if (!model && !listing) throw new AgentError('Choose a model for the endpoint first, behind the ReviewQuest icon on the left.', 'failed');
+    if (effort && !EFFORTS.openai.includes(effort)) throw new AgentError(`"${effort}" is not a valid effort.`, 'failed');
+    return new EndpointAgent({ url, model, effort: effort || undefined, contextWindow: this.about('openai')?.contextWindow, key: () => this.endpointKey(url) });
+  }
+
+  create(id = this.backend, listing = false): Agent {
+    if (id === 'openai') return this.createEndpoint(listing);
     const bin = this.find(id);
-    if (!bin) throw new AgentError(notFound(id), 'not-found');
+    if (!bin) {
+      const wrong = config().get<string>(`${id}.path`, '').trim();
+      if (wrong) throw new AgentError(`The setting "reviewquest.${id}.path" points to ${wrong}, where there is no program ${place()}. Correct it, or clear it to search the usual places.`, 'failed');
+      throw new AgentError(notFound(id), 'not-found');
+    }
     const model = this.model(id);
     const effort = this.effort(id);
     if (model && !validModel(model)) throw new AgentError(`"${model}" is not a valid model name.`, 'failed');
     if (effort && !EFFORTS[id].includes(effort)) throw new AgentError(`"${effort}" is not a valid effort.`, 'failed');
-    return new (id === 'claude' ? ClaudeAgent : GrokAgent)({ bin, model, effort: effort || undefined });
-  }
-
-  login() {
-    const id = this.backend;
-    const bin = this.find(id);
-    if (!bin) return void vscode.window.showErrorMessage(notFound(id));
-    const term = vscode.window.createTerminal({ name: `${AGENT_LABEL[id]} login`, shellPath: bin, shellArgs: id === 'claude' ? ['auth', 'login'] : ['login'] });
-    term.show();
+    return new CLI[id]({ bin, model, effort: effort || undefined });
   }
 
   /** Models the CLI offers, asked once per window. The last answer is kept so the list shows right away. */
@@ -62,7 +97,7 @@ export class Agents {
     const running = this.lists.get(id);
     if (running && !refresh) return running;
     const list = (async () => {
-      const models = await this.create(id).models();
+      const models = await this.create(id, true).models();
       await this.ctx.globalState.update(`models.${id}`, models);
       return models;
     })();
@@ -74,19 +109,30 @@ export class Agents {
     return this.ctx.globalState.get<ModelInfo[]>(`models.${id}`, []);
   }
 
-  /** Context window sizes only come with a finished run, so remember them for the start panel. */
+  /** What the agent said about the chosen model. */
+  private about(id = this.backend, model = this.model(id)): ModelInfo | undefined {
+    return this.known(id).find((m) => m.id === model);
+  }
+  efforts(id = this.backend, model = this.model(id)): string[] {
+    const only = this.about(id, model)?.efforts;
+    return only ? EFFORTS[id].filter((e) => only.includes(e)) : EFFORTS[id];
+  }
+
+  /** Not every agent lists context window sizes, and some only tell with a finished run, so remember those. */
   contextWindow(id = this.backend): number | undefined {
-    return this.ctx.globalState.get<number>(`window.${id}.${this.model(id)}`);
+    return this.about(id)?.contextWindow ?? this.ctx.globalState.get<number>(`window.${id}.${this.model(id)}`);
   }
   learnContextWindow(tokens: number, id: BackendId, model: string) {
     void this.ctx.globalState.update(`window.${id}.${model}`, tokens);
   }
 
-  setModel(model: string, id = this.backend) {
-    return setConfig(`${id}.model`, model.trim());
+  async setModel(model: string, id = this.backend) {
+    await setConfig(`${id}.model`, model.trim());
+    const effort = this.effort(id);
+    if (effort && !this.efforts(id, model.trim()).includes(effort)) await setConfig(`${id}.effort`, '');
   }
   async typeModel(id = this.backend): Promise<string | undefined> {
-    const name = await vscode.window.showInputBox({ title: `${AGENT_LABEL[id]} model`, prompt: 'Model name or alias, as the CLI accepts it', value: this.model(id), ignoreFocusOut: true });
+    const name = await vscode.window.showInputBox({ title: `${AGENT_LABEL[id]} model`, prompt: id === 'openai' ? 'Model name, as the server knows it' : 'Model name or alias, as the CLI accepts it', value: this.model(id), ignoreFocusOut: true });
     return name?.trim();
   }
 
@@ -97,9 +143,9 @@ export class Agents {
       id,
       label: AGENT_LABEL[id],
       description: id === this.backend ? 'current' : '',
-      detail: this.find(id) ?? 'CLI not found',
+      detail: this.find(id) ?? (id === 'openai' ? 'Not set up' : 'CLI not found'),
     }));
-    const chosen = await vscode.window.showQuickPick(backends, { title: 'Review agent', placeHolder: 'Which CLI should assist the review?' });
+    const chosen = await vscode.window.showQuickPick(backends, { title: 'Review agent', placeHolder: 'Who should assist the review?' });
     if (!chosen) return;
     const id = chosen.id;
     const models = await vscode.window.withProgress({ location: vscode.ProgressLocation.Window, title: 'Loading models' }, async () => {
@@ -107,7 +153,7 @@ export class Agents {
         return await this.models(id);
       } catch (e) {
         void vscode.window.showWarningMessage(`Could not list ${chosen.label} models: ${(e as Error).message}`);
-        return [{ id: '', label: 'Default' }];
+        return id === 'openai' ? [] : [{ id: '', label: 'Default' }];
       }
     });
     const mark = (value: string, current: string) => [value, value === current ? 'current' : ''].filter(Boolean).join(' · ');
@@ -121,17 +167,25 @@ export class Agents {
     await setConfig('agent', id);
     await this.setModel(model, id);
     const effort = await vscode.window.showQuickPick(
-      ['', ...EFFORTS[id]].map((e) => ({ label: EFFORT_LABEL[e], description: e === this.effort(id) ? 'current' : '', id: e })),
+      ['', ...this.efforts(id, model)].map((e) => ({ label: EFFORT_LABEL[e], description: e === this.effort(id) ? 'current' : '', id: e })),
       { title: `${chosen.label} effort`, placeHolder: 'How hard the model should think. Higher is slower.' },
     );
     if (effort) await setConfig(`${id}.effort`, effort.id);
   }
 }
 
-const notFound = (id: BackendId) =>
-  id === 'grok' && hasCursorCli()
-    ? 'Only the old Cursor CLI was found. Run "cursor-agent update --channel grok" in a terminal to turn it into Grok Build, then try again.'
-    : `The ${AGENT_LABEL[id]} CLI was not found. Install it, or set "reviewquest.${id}.path".`;
+function notFound(id: BackendId): string {
+  if (id === 'grok' && hasCursorCli()) return `Only the old Cursor CLI was found ${place()}. An update turns it into the Grok Build CLI.`;
+  const editor =
+    id === 'grok' && isGrokBuild
+      ? ' The Grok Build editor does not include it.'
+      : id === 'antigravity' && /antigravity/i.test(vscode.env.appName)
+        ? ' The Antigravity app does not include it.'
+        : id === 'copilot'
+          ? ' The Copilot in VS Code does not include it.'
+          : '';
+  return `The ${AGENT_LABEL[id]} CLI was not found ${place()}.${editor} Install it, or set "reviewquest.${id}.path" if it is somewhere unusual.`;
+}
 
 /** Sign in to GitHub, preferring credentials that already exist over a prompt. */
 export async function connectGitHub(repo: RepoRef): Promise<GitHub | undefined> {
@@ -178,5 +232,5 @@ function hostOf(uri: string): string | undefined {
 
 const ghToken = (host: string) =>
   new Promise<string | undefined>((resolve) =>
-    execFile('gh', ['auth', 'token', '--hostname', host], { timeout: 5000, windowsHide: true }, (e, out) => resolve(e ? undefined : out.trim() || undefined)),
+    execFile(findProgram('gh') ?? 'gh', ['auth', 'token', '--hostname', host], { timeout: 5000, windowsHide: true }, (e, out) => resolve(e ? undefined : out.trim() || undefined)),
   );

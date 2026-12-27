@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { AgentError, type Agent, type RunRequest, type RunResult } from './agents/types';
+import { AgentError, fixFor, type Agent, type RunRequest, type RunResult } from './agents/types';
 import { carryOver, chunkName, findLine, range, stats } from './diff';
 import { award, type GameEvent, type Profile, type Reward } from './game';
 import type { GitHub } from './github';
@@ -293,7 +293,7 @@ export class ReviewSession {
         () => void this.loads.set(key, { state: 'ready' }),
         (e: unknown) => {
           if (e instanceof AgentError && e.code === 'cancelled') return void this.loads.delete(key);
-          this.loads.set(key, { state: 'error', message: messageOf(e), auth: e instanceof AgentError && e.code === 'auth' });
+          this.loads.set(key, { state: 'error', message: messageOf(e), fix: fixFor(e) });
         },
       )
       .finally(() => {
