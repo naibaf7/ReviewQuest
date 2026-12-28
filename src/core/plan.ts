@@ -88,6 +88,11 @@ function finish(raw: any, drafts: Omit<Quest, 'id' | 'critical'>[], chunks: Chun
   };
 }
 
+/** Mechanical, or small and unlikely to go wrong. Explaining these costs more than it helps. */
+export function isSimple(q: Quest, chunks: Chunk[]): boolean {
+  return !q.critical && (q.risk === 1 || (q.risk === 2 && stats(chunks).changed <= 40));
+}
+
 /** Keep only focus spots and links that point at something real. */
 export function normaliseDetail(raw: any, chunks: Chunk[], fileExists: (path: string) => boolean): QuestDetail {
   const out: Record<string, ChunkDetail> = {};

@@ -511,6 +511,12 @@ function Quest({ r, view, stream, compose, clearCompose }: { r: ReviewView; view
         {chunk.path.includes('/') && <p class="muted path">{chunk.path}</p>}
 
         <LoadState agent={view.agent.id} load={q.load} what="Looking into these changes" />
+        {q.waits && (
+          <div class="notice">
+            <p>{q.waits === 'simple' ? 'This quest looks simple, so the agent has not looked into it. That saves tokens.' : 'The agent has not looked into this quest yet.'}</p>
+            <button disabled={q.chatBusy || drafting} onClick={() => send({ type: 'retry' })}>Explain this quest</button>
+          </div>
+        )}
         {info.noise && (
           <div class="notice">
             <p>These files are machine-written. Skim them for surprises, then clear them together.</p>

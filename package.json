@@ -2,7 +2,7 @@
   "name": "reviewquest",
   "displayName": "ReviewQuest",
   "description": "Guided, AI-assisted code review: big pull requests split into short quests, with Claude Code, Codex, GitHub Copilot, Antigravity, Grok Build, Cursor or your own endpoint.",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "private": true,
   "publisher": "Smartapes",
   "icon": "media/logo.png",
@@ -583,6 +583,22 @@
           "order": 22,
           "description": "Reasoning effort for the OpenAI-compatible endpoint. Empty sends none, which every server accepts."
         },
+        "reviewquest.explain": {
+          "type": "string",
+          "enum": [
+            "always",
+            "notSimple",
+            "onRequest"
+          ],
+          "enumDescriptions": [
+            "Every quest you open, and the next one ahead of time",
+            "All but simple quests: mechanical changes, and small ones with a low risk",
+            "Only the quests where you click Explain this quest. Uses the fewest tokens"
+          ],
+          "default": "notSimple",
+          "order": 23,
+          "description": "Which quests the agent looks into on its own. The others have a button for it."
+        },
         "reviewquest.openAs": {
           "type": "string",
           "enum": [
@@ -594,26 +610,26 @@
             "A side-by-side diff"
           ],
           "default": "editor",
-          "order": 23,
+          "order": 24,
           "description": "How each chunk opens."
         },
         "reviewquest.alwaysTwoColumns": {
           "type": "boolean",
           "default": false,
-          "order": 24,
+          "order": 25,
           "markdownDescription": "Keep diffs in two columns even in a narrow editor. While you review in the diff view, this turns off `#diffEditor.useInlineViewWhenSpaceIsLimited#` in your user settings, and puts it back afterwards."
         },
         "reviewquest.points.enabled": {
           "type": "boolean",
           "default": true,
-          "order": 25,
+          "order": 26,
           "description": "Show points, level, streak and milestones. The progress bar is always there."
         },
         "reviewquest.diffBudget": {
           "type": "number",
           "default": 400000,
           "minimum": 20000,
-          "order": 26,
+          "order": 27,
           "description": "Most characters of diff sent to the agent at once. Longer diffs are shortened, and the agent opens files as needed."
         }
       }

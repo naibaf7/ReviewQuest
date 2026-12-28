@@ -129,6 +129,7 @@ function App() {
         </Section>
       )}
       <Section title="Settings">
+        <Select id="explain" label="Explain" value={v.explain} options={[['always', 'Every quest'], ['notSimple', 'All but simple quests'], ['onRequest', 'Only when I ask']]} onChange={(x) => set('explain', x)} />
         <Select id="openAs" label="Open in" value={v.openAs} options={[['editor', 'Regular editor'], ['diff', 'Side-by-side diff']]} onChange={(x) => set('openAs', x)} />
         <label class="check" title="Diffs normally switch to one column in a narrow editor. While you review in the diff view, this changes your VS Code setting for that, and puts it back afterwards.">
           <input type="checkbox" checked={v.twoColumns} onChange={(e) => set('alwaysTwoColumns', e.currentTarget.checked)} />

@@ -105,7 +105,7 @@ export function detailPrompt(o: { pr?: PullRequest; title: string; plan: Plan; q
 
 - briefing: two to four sentences on what this group of changes does and how to read it.
 - chunks: one entry for every chunk id above.
-  - explanation: what this chunk changes in behaviour and why, in a few sentences of markdown. Do not narrate the syntax.
+  - explanation: what this chunk changes in behaviour and why, in a few sentences of markdown, or a single short one if the change is trivial. Do not narrate the syntax.
   - focus: the places worth a closer look, usually zero to three. "bug" means you checked and are confident it is wrong; "warn" means it is risky or incomplete; "look" means the reviewer's judgement is needed. line and endLine must be lines shown in this chunk, with side LEFT only for removed lines. note says what could go wrong and under which conditions. An empty list is the right answer for a sound chunk; do not invent concerns.
   - links: up to four other places in the repository that help judge this chunk, such as a caller, a definition or a test. Use repository-relative paths and line numbers you have actually looked up.
 - questions: three short questions the reviewer might want to ask you about these changes.

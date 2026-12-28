@@ -27,6 +27,9 @@ export interface Chunk {
   note?: string;
 }
 
+/** Which quests the agent looks into without being asked. */
+export type Explain = 'always' | 'notSimple' | 'onRequest';
+
 export interface Quest {
   id: string;
   title: string;

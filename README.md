@@ -17,7 +17,7 @@ code --install-extension Smartapes.reviewquest
 Grok Build gets its extensions from Open VSX. If ReviewQuest does not show up there, install the package from [GitHub](https://github.com/naibaf7/ReviewQuest/releases), which works in both editors:
 
 ```sh
-wget -O reviewquest.vsix https://github.com/naibaf7/ReviewQuest/releases/download/v0.1.6/reviewquest.vsix
+wget -O reviewquest.vsix https://github.com/naibaf7/ReviewQuest/releases/download/v0.1.7/reviewquest.vsix
 grok-build --install-extension reviewquest.vsix --force     # or: code --install-extension reviewquest.vsix --force
 ```
 
@@ -46,7 +46,7 @@ If you are not logged in to the agent yet, run **ReviewQuest: Log In to the Agen
 
 1. Click the ReviewQuest icon in the activity bar on the left. Choose the agent, model and effort, then review the branch you have checked out or pick a PR from a list. A small, cheap model with low effort is usually enough, see [Token usage](#token-usage).
 2. Read the intent and overview, then start the first quest. Each quest is a handful of chunks that belong together.
-3. Go through the chunks. The panel explains each one, marks spots that deserve a closer look, and has a chat with the agent. Mark the chunk **Looks good** or **Flag** it.
+3. Go through the chunks. The panel explains them, marks spots that deserve a closer look, and has a chat with the agent. Mark the chunk **Looks good** or **Flag** it.
 4. Click **Finish review**, add a summary and a verdict, and post everything to GitHub as one review, with each comment on its own line. Nothing is posted before you confirm.
 
 Chunks are numbered through the whole review. The number is the same in the panel and in the editor, where a frame marks the chunk you are on.
@@ -65,7 +65,7 @@ A comment goes on the line named above the comment box. Click or select lines of
 
 Until you post the review, you can edit and delete drafts in the panel and in the editor, with the pencil and the trash can on the draft.
 
-**Write it for me** words a comment from your notes and the discussion. On the finish page, **Draft comments from findings** turns the bugs and risks the agent marked into drafts for you to check. It covers the quests the agent has looked into so far, which are the ones you opened and usually the next one.
+**Write it for me** words a comment from your notes and the discussion. On the finish page, **Draft comments from findings** turns the bugs and risks the agent marked into drafts for you to check. It covers the quests the agent has looked into so far, which are the ones you opened and usually the next one, apart from [simple quests](#token-usage) you did not ask about.
 
 ### Editor or diff
 
@@ -124,11 +124,13 @@ These are only in the editor's settings:
 
 **Use a small, cheap model with low effort.** A review can use a lot of tokens, because the agent reads the whole diff, prepares every quest you open and answers your questions. Explaining changes and pointing at risky spots rarely needs a frontier model. **Default** uses whatever the agent's CLI is set to, which may be its largest model. For a tricky quest, you can switch to a stronger model in the middle of the review.
 
+**Simple quests are not explained unless you ask.** Those are mechanical changes, and changes of up to 40 lines that the agent rated as low risk when it planned the review. Click **Explain this quest** if you want to know more; the chat works either way. Under **Explain** behind the ReviewQuest icon, choose **Only when I ask** to save the most, or **Every quest** to have everything explained.
+
 These are good choices. Prices are API list prices in US dollars per million tokens, as of December 2026:
 
 | Model | Input | Cached input | Output | Available in |
 | --- | --- | --- | --- | --- |
-| Muse Ember 1.1 | $0.07 | $0.002 | $0.35 | Your own endpoint, for example OpenRouter (`meta/muse-ember-1.1`), and Grok Build, which lists it as free |
+| Muse Ember 1.1 | $0.07 | $0.002 | $0.35 | Your own endpoint, for example OpenRouter (`meta/muse-ember-1.1`), and Grok Build |
 | GPT-6 Luna | $0.10 | $0.01 | $0.50 | Codex, Copilot, Grok Build |
 | Claude Haiku 5.5 | $0.10 | $0.01 | $0.50 | Claude Code (`haiku`), Copilot, Grok Build |
 

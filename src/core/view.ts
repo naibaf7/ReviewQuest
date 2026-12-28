@@ -2,7 +2,7 @@ import type { Fix } from './agents/types';
 import type { Reward } from './game';
 import type { SavedReview } from './store';
 import type { ContextFill, ModelUsage, PlanLimit, Tokens } from './usage';
-import type { BackendId, ChatMessage, Chunk, ChunkDetail, ChunkProgress, Draft, RemoteThread, ReviewEvent, Quiz, RemoteComment, RoundRecord } from './types';
+import type { BackendId, ChatMessage, Chunk, ChunkDetail, ChunkProgress, Draft, Explain, RemoteThread, ReviewEvent, Quiz, RemoteComment, RoundRecord } from './types';
 
 export interface PlayerView {
   level: number;
@@ -96,6 +96,8 @@ export interface ReviewView {
     why: string;
     briefing: string;
     questions: string[];
+    /** Set while the agent has not looked into this quest and will not do so unasked. */
+    waits?: 'simple' | 'onRequest';
     load: Load;
     quiz?: Omit<Quiz, 'answer' | 'explanation'> & { chosen?: number; answer?: number; explanation?: string };
     chunks: ChunkRef[];
@@ -169,6 +171,7 @@ export interface LauncherView {
   effort: string;
   efforts: { id: string; label: string }[];
   openAs: string;
+  explain: Explain;
   twoColumns: boolean;
   points: boolean;
   gitMissing: boolean;
@@ -182,4 +185,4 @@ export type FromLauncher =
   | { type: 'run'; command: 'start' | 'checkout' | 'comeBack' | 'close' | 'open' | 'finish' | 'typeModel' | 'reloadModels' | 'login' | 'install' | 'installGit' | 'setup' | 'settings' | 'shortcuts' }
   | { type: 'resume'; root: string; key: string }
   | { type: 'forget'; root: string; key: string }
-  | { type: 'set'; key: 'agent' | 'model' | 'effort' | 'openAs' | 'alwaysTwoColumns' | 'points.enabled'; value: string | boolean };
+  | { type: 'set'; key: 'agent' | 'model' | 'effort' | 'explain' | 'openAs' | 'alwaysTwoColumns' | 'points.enabled'; value: string | boolean };

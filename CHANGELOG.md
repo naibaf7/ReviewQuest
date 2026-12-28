@@ -4,6 +4,18 @@ Notable changes to ReviewQuest. The format follows [Keep a Changelog](https://ke
 
 Version numbers are `major.minor.patch`. Even minor versions, such as 0.2, are releases. Odd ones, such as 0.1, are pre-releases.
 
+## [0.1.7] - 2026-12-28
+
+A pre-release.
+
+### Added
+
+- A setting for which quests the agent explains on its own: every quest, all but simple ones, or only those you ask about.
+
+### Changed
+
+- To save tokens, simple quests are no longer explained unless you click **Explain this quest**. Those are mechanical changes, and small ones with a low risk. To get the old behaviour back, set **Explain** to **Every quest**.
+
 ## [0.1.6] - 2026-12-28
 
 A pre-release.
@@ -89,6 +101,7 @@ The first version, as a pre-release.
 - Token usage for each review.
 - Points for careful reviewing, which you can turn off.
 
+[0.1.7]: https://github.com/naibaf7/ReviewQuest/compare/v0.1.6...v0.1.7
 [0.1.6]: https://github.com/naibaf7/ReviewQuest/compare/v0.1.5...v0.1.6
 [0.1.5]: https://github.com/naibaf7/ReviewQuest/compare/v0.1.4...v0.1.5
 [0.1.4]: https://github.com/naibaf7/ReviewQuest/compare/v0.1.3...v0.1.4

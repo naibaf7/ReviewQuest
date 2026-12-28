@@ -6,10 +6,10 @@ import { AgentError, fixFor, type Agent, type RunRequest, type RunResult } from 
 import { carryOver, chunkName, findLine, range, stats } from './diff';
 import { award, type GameEvent, type Profile, type Reward } from './game';
 import type { GitHub } from './github';
-import { fallbackPlan, normaliseDetail, normalisePlan } from './plan';
+import { fallbackPlan, isSimple, normaliseDetail, normalisePlan } from './plan';
 import { chatPrompt, commentPrompt, COMMENT_SCHEMA, detailPrompt, DETAIL_SCHEMA, planPrompt, PLAN_SCHEMA, recap, summaryPrompt } from './prompts';
 import type { ProfileStore, ReviewStore } from './store';
-import type { Chunk, ChunkProgress, Draft, PullRequest, Quest, RemoteThread, RepoRef, ReviewEvent, ReviewState, Side } from './types';
+import type { Chunk, ChunkProgress, Draft, Explain, PullRequest, Quest, RemoteThread, RepoRef, ReviewEvent, ReviewState, Side } from './types';
 import { addUsage, newUsage, type PlanLimit } from './usage';
 import { PR_ITSELF, type ChunkRef, type Load, type ReviewView, type UsageView } from './view';
 
@@ -21,6 +21,8 @@ export interface SessionDeps {
   github?: GitHub;
   budget: number;
   gamified: () => boolean;
+  /** Everything, unless set. */
+  explain?: () => Explain;
   onChange: () => void;
   onDelta: (questId: string, text: string) => void;
   onReward: (r: Reward) => void;
@@ -352,9 +354,10 @@ export class ReviewSession {
     const plan = this.state.plan!;
     return this.once(q.id, async (activity) => {
       const chunks = this.chunksOf(q);
+      const own = this.state.questSessions[q.id]; // there may have been a chat before
       const res = await this.run(
-        this.state.overviewSession,
-        true,
+        own ?? this.state.overviewSession,
+        !own,
         (fresh) => detailPrompt({ pr: this.state.pr, title: this.state.title, plan, quest: q, chunks, threads: this.state.threads, budget: this.d.budget, fresh }),
         { schema: DETAIL_SCHEMA, onActivity: activity },
       );
@@ -366,8 +369,22 @@ export class ReviewSession {
 
   retry(): Promise<void> {
     const q = this.quest;
-    if (this.screen === 'quest' && q && !this.state.plan?.fallbackReason) return this.ensureDetail(q);
+    if (this.screen === 'quest' && q && !this.state.plan?.fallbackReason) {
+      // A first chat or draft is about to give this quest its own agent session, which must not be replaced.
+      return this.chatQuest === q.id || this.drafting ? Promise.resolve() : this.ensureDetail(q);
+    }
     return this.plan();
+  }
+
+  /** Why the agent leaves a quest alone until the reviewer asks, or undefined if it does not. */
+  private waits(q: Quest): 'simple' | 'onRequest' | undefined {
+    const explain = this.d.explain?.() ?? 'always';
+    if (explain === 'onRequest') return 'onRequest';
+    return explain === 'notSimple' && isSimple(q, this.chunksOf(q)) ? 'simple' : undefined;
+  }
+  /** Follow a change of that setting right away. */
+  explainChanged() {
+    if (this.screen === 'quest' && this.quest && !this.elsewhere && !this.state.submitted) this.prepare(this.quest);
   }
 
   // ---- walking ----
@@ -405,9 +422,9 @@ export class ReviewSession {
   }
   private prepare(q: Quest) {
     const quests = this.state.plan!.quests;
-    void this.ensureDetail(q).then(() => {
+    void (this.waits(q) ? Promise.resolve() : this.ensureDetail(q)).then(() => {
       const next = quests[quests.indexOf(q) + 1];
-      if (next && !this.abort.signal.aborted && this.loads.get(q.id)?.state !== 'error') void this.ensureDetail(next);
+      if (next && !this.waits(next) && !this.abort.signal.aborted && this.loads.get(q.id)?.state !== 'error') void this.ensureDetail(next);
     });
   }
 
@@ -766,6 +783,7 @@ export class ReviewSession {
     const q = this.quest;
     const c = this.chunk;
     const detail = q && s.details[q.id];
+    const waits = q && !detail && !q.noise && !s.plan?.fallbackReason && !this.loads.has(q.id) ? this.waits(q) : undefined;
     const chosen = q ? s.quizAnswers[q.id] : undefined;
     const threads = s.threads.filter((t) => !t.resolved);
     const flagged = Object.values(s.progress).some((p) => p.status === 'flagged');
@@ -822,7 +840,8 @@ export class ReviewSession {
         why: q.why,
         briefing: this.readable(detail?.briefing ?? ''),
         questions: detail?.questions ?? [],
-        load: detail || q.noise || s.plan?.fallbackReason ? { state: 'ready' } : (this.loads.get(q.id) ?? { state: 'loading' }),
+        waits,
+        load: detail || waits || q.noise || s.plan?.fallbackReason ? { state: 'ready' } : (this.loads.get(q.id) ?? { state: 'loading' }),
         // The answer stays on this side until the reviewer has committed to one.
         quiz: detail?.quiz && {
           question: detail.quiz.question,

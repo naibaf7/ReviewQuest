@@ -9,7 +9,7 @@ import { Git } from '../src/core/git';
 import { GitHub, GitHubError } from '../src/core/github';
 import { freshState, nextRound, ReviewSession, type NewReview } from '../src/core/session';
 import { branchesOf, ProfileStore, ReviewStore } from '../src/core/store';
-import type { PullRequest } from '../src/core/types';
+import type { Explain, PullRequest } from '../src/core/types';
 import { numbered, Repo, tmp } from './helpers';
 
 class FakeAgent implements Agent {
@@ -70,8 +70,8 @@ async function setup(github?: GitHub) {
   const agent = new FakeAgent();
   const store = new ReviewStore(git.commonDir);
   const profiles = new ProfileStore(path.join(tmp(), 'profile.json'));
-  const make = (state = freshState(input), look?: () => Promise<void>) =>
-    new ReviewSession(state, { look, root: r.dir, store, profiles, agent: () => agent, github, budget: 1e6, gamified: () => true, onChange() {}, onDelta() {}, onReward() {} });
+  const make = (state = freshState(input), look?: () => Promise<void>, explain?: () => Explain) =>
+    new ReviewSession(state, { look, explain, root: r.dir, store, profiles, agent: () => agent, github, budget: 1e6, gamified: () => true, onChange() {}, onDelta() {}, onReward() {} });
   return { r, git, input, agent, store, profiles, make };
 }
 const until = async (f: () => unknown) => {
@@ -420,4 +420,45 @@ test('characters the agent escaped twice are put right in new answers and in sav
   assert.equal(again.details.q1.briefing, 'old — one');
   assert.equal(again.drafts[0].body, 'x → y');
   assert.deepEqual(again.chunks, JSON.parse(JSON.stringify(s.state.chunks)));
+});
+
+const detailRuns = (agent: FakeAgent) => agent.calls.filter((c) => (c.schema as any)?.properties?.quiz).length;
+
+test('simple quests are only explained on request', async () => {
+  const { agent, make } = await setup();
+  const s = make(undefined, undefined, () => 'notSimple');
+  await s.plan(); // q1 has risk 4, q2 risk 1
+  s.openQuest('q1');
+  await until(() => s.state.details.q1);
+  await new Promise((r) => setTimeout(r, 30));
+  assert.equal(detailRuns(agent), 1); // q2 was not prepared ahead
+
+  s.openQuest('q2');
+  assert.equal(s.view().quest!.waits, 'simple');
+  assert.equal(s.view().quest!.load.state, 'ready');
+  await s.ask('why?');
+  const chat = s.state.questSessions.q2;
+  assert.equal(detailRuns(agent), 1);
+  await s.retry();
+  assert.equal(detailRuns(agent), 2);
+  assert.equal(agent.calls.at(-1)!.resume, chat); // the chat carries on in the same session
+  assert.equal(s.state.questSessions.q2, chat);
+  assert.equal(s.view().quest!.waits, undefined);
+  assert.ok(s.state.details.q2);
+});
+
+test('nothing is explained unasked when set so, and a change of the setting applies right away', async () => {
+  const { agent, make } = await setup();
+  let explain: Explain = 'onRequest';
+  const s = make(undefined, undefined, () => explain);
+  await s.plan();
+  s.openQuest('q1');
+  await new Promise((r) => setTimeout(r, 30));
+  assert.equal(detailRuns(agent), 0);
+  assert.equal(s.view().quest!.waits, 'onRequest');
+  await s.retry();
+  assert.deepEqual(Object.keys(s.state.details), ['q1']);
+  explain = 'always';
+  s.explainChanged();
+  await until(() => s.state.details.q2);
 });

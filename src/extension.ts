@@ -9,7 +9,7 @@ import type { Tool } from './core/install';
 import { reviewMarkdown } from './core/github';
 import { messageOf, ReviewSession } from './core/session';
 import { ProfileStore, ReviewStore } from './core/store';
-import type { BackendId, Chunk, ReviewEvent, ReviewState, Side } from './core/types';
+import type { BackendId, Chunk, Explain, ReviewEvent, ReviewState, Side } from './core/types';
 import type { AppView, FromLauncher, FromWebview, LauncherView, Load } from './core/view';
 import { InlineComments, type DraftComment } from './vscode/comments';
 import { Agents, config, setConfig } from './vscode/context';
@@ -122,6 +122,7 @@ class App implements vscode.Disposable {
       vscode.workspace.onDidChangeConfiguration((e) => {
         if (!e.affectsConfiguration('reviewquest')) return;
         if (e.affectsConfiguration('reviewquest.openAs')) this.asDiff = config().get('openAs') === 'diff';
+        if (e.affectsConfiguration('reviewquest.explain')) this.session?.explainChanged();
         this.detectAgent();
       }),
     );
@@ -201,6 +202,10 @@ class App implements vscode.Disposable {
     const s = this.session;
     if (s?.pausedOn && !s.state.submitted) throw new UserError(`This review is paused, because ${s.pausedOn} is checked out. Switch back to ${s.state.branch ?? s.state.headSha.slice(0, 7)} to continue.`);
     return s;
+  }
+
+  private get explain() {
+    return config().get<Explain>('explain', 'notSimple');
   }
 
   private get gamified() {
@@ -346,6 +351,7 @@ class App implements vscode.Disposable {
       look: () => this.look(),
       budget: config().get<number>('diffBudget', 400_000),
       gamified: () => this.gamified,
+      explain: () => this.explain,
       onChange: () => session === this.session && this.refresh(),
       onDelta: (questId, text) => this.ui.post({ type: 'delta', questId, text }),
       onReward: (reward) => {
@@ -455,6 +461,7 @@ class App implements vscode.Disposable {
       effort: this.agents.effort(),
       efforts: this.agents.efforts().map((e) => ({ id: e, label: EFFORT_LABEL[e] })),
       openAs: config().get<string>('openAs', 'editor'),
+      explain: this.explain,
       twoColumns: config().get<boolean>('alwaysTwoColumns', false),
       points: this.gamified,
       gitMissing: this.found.git === false,
