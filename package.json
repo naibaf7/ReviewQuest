@@ -2,7 +2,7 @@
   "name": "reviewquest",
   "displayName": "ReviewQuest",
   "description": "Guided, AI-assisted code review: big pull requests split into short quests, with Claude Code, Codex, GitHub Copilot, Antigravity, Grok Build, Cursor or your own endpoint.",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "private": true,
   "publisher": "Smartapes",
   "icon": "media/logo.png",
@@ -173,6 +173,24 @@
         "title": "Add Draft Comment"
       },
       {
+        "command": "reviewquest.editDraft",
+        "title": "Edit Draft",
+        "icon": "$(edit)"
+      },
+      {
+        "command": "reviewquest.deleteDraft",
+        "title": "Delete Draft",
+        "icon": "$(trash)"
+      },
+      {
+        "command": "reviewquest.saveDraft",
+        "title": "Save"
+      },
+      {
+        "command": "reviewquest.cancelDraftEdit",
+        "title": "Cancel"
+      },
+      {
         "command": "reviewquest.reply",
         "title": "Reply on GitHub"
       },
@@ -225,6 +243,22 @@
           "when": "false"
         },
         {
+          "command": "reviewquest.editDraft",
+          "when": "false"
+        },
+        {
+          "command": "reviewquest.deleteDraft",
+          "when": "false"
+        },
+        {
+          "command": "reviewquest.saveDraft",
+          "when": "false"
+        },
+        {
+          "command": "reviewquest.cancelDraftEdit",
+          "when": "false"
+        },
+        {
           "command": "reviewquest.reply",
           "when": "false"
         },
@@ -269,6 +303,30 @@
           "command": "reviewquest.resolve",
           "group": "navigation",
           "when": "commentController == reviewquest-github && commentThread == github.resolvable"
+        }
+      ],
+      "comments/comment/title": [
+        {
+          "command": "reviewquest.editDraft",
+          "group": "inline@1",
+          "when": "commentController == reviewquest && comment == draft"
+        },
+        {
+          "command": "reviewquest.deleteDraft",
+          "group": "inline@2",
+          "when": "commentController == reviewquest && comment == draft"
+        }
+      ],
+      "comments/comment/context": [
+        {
+          "command": "reviewquest.saveDraft",
+          "group": "inline@1",
+          "when": "commentController == reviewquest"
+        },
+        {
+          "command": "reviewquest.cancelDraftEdit",
+          "group": "inline@2",
+          "when": "commentController == reviewquest"
         }
       ]
     },

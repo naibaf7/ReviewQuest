@@ -4,6 +4,14 @@ Notable changes to ReviewQuest. The format follows [Keep a Changelog](https://ke
 
 Version numbers are `major.minor.patch`. Even minor versions, such as 0.2, are releases. Odd ones, such as 0.1, are pre-releases.
 
+## [0.1.4] - 2026-12-28
+
+A pre-release.
+
+### Added
+
+- Draft comments can be edited and deleted right where they appear in the editor. Until now, that only worked in the panel.
+
 ## [0.1.3] - 2026-12-28
 
 A pre-release.
@@ -65,6 +73,7 @@ The first version, as a pre-release.
 - Token usage for each review.
 - Points for careful reviewing, which you can turn off.
 
+[0.1.4]: https://github.com/naibaf7/ReviewQuest/compare/v0.1.3...v0.1.4
 [0.1.3]: https://github.com/naibaf7/ReviewQuest/compare/v0.1.2...v0.1.3
 [0.1.2]: https://github.com/naibaf7/ReviewQuest/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/naibaf7/ReviewQuest/compare/v0.1.0...v0.1.1

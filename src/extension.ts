@@ -11,7 +11,7 @@ import { messageOf, ReviewSession } from './core/session';
 import { ProfileStore, ReviewStore } from './core/store';
 import type { BackendId, Chunk, ReviewEvent, ReviewState, Side } from './core/types';
 import type { AppView, FromLauncher, FromWebview, LauncherView, Load } from './core/view';
-import { InlineComments } from './vscode/comments';
+import { InlineComments, type DraftComment } from './vscode/comments';
 import { Agents, config, setConfig } from './vscode/context';
 import { TwoColumns } from './vscode/columns';
 import { ChunkEditor, RevisionContent, SCHEME } from './vscode/editor';
@@ -91,6 +91,10 @@ class App implements vscode.Disposable {
       this.ui.post({ type: 'focusChat' });
     });
     command('createDraft', (r: vscode.CommentReply) => this.comments.create(r));
+    command('editDraft', (c: DraftComment) => this.comments.edit(c));
+    command('saveDraft', (c: DraftComment) => this.comments.save(c));
+    command('cancelDraftEdit', (c: DraftComment) => this.comments.stopEditing(c));
+    command('deleteDraft', (c: DraftComment) => this.deleteDraft(c.draftId));
     command('reply', (r: vscode.CommentReply) => this.replyInline(r));
     command('resolve', (t: vscode.CommentThread) => {
       const id = this.comments.idOf(t);
@@ -128,6 +132,15 @@ class App implements vscode.Disposable {
     // Nobody is there to read new comments while the window is in the background.
     const timer = setInterval(() => vscode.window.state.focused && this.listen(), 90_000);
     this.subs.push({ dispose: () => clearInterval(timer) });
+  }
+
+  private async deleteDraft(id: string) {
+    const s = this.session;
+    const d = s?.state.drafts.find((x) => x.id === id);
+    if (!s || !d) return;
+    s.deleteDraft(id);
+    const undo = 'Undo';
+    if ((await vscode.window.showInformationMessage('Draft comment deleted.', undo)) === undo && this.session === s && !s.state.submitted) s.restoreDraft(d);
   }
 
   /** Pick up what others wrote on GitHub. */
@@ -617,14 +630,7 @@ class App implements vscode.Disposable {
         return;
       }
       case 'editDraft': return s.editDraft(m.id, m.body);
-      case 'deleteDraft': {
-        const d = s.state.drafts.find((x) => x.id === m.id);
-        if (!d) return;
-        s.deleteDraft(m.id);
-        const undo = 'Undo';
-        if ((await vscode.window.showInformationMessage('Draft comment deleted.', undo)) === undo && this.session === s && !s.state.submitted) s.restoreDraft(d);
-        return;
-      }
+      case 'deleteDraft': return this.deleteDraft(m.id);
       case 'aiDraft': {
         const d = await s.aiDraft(m.hint);
         if (d && s.chunk) this.ui.post({ type: 'compose', ...d, chunkId: s.chunk.id });

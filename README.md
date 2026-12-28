@@ -17,7 +17,7 @@ code --install-extension Smartapes.reviewquest
 Grok Build gets its extensions from Open VSX. If ReviewQuest does not show up there, install the package from [GitHub](https://github.com/naibaf7/ReviewQuest/releases), which works in both editors:
 
 ```sh
-wget -O reviewquest.vsix https://github.com/naibaf7/ReviewQuest/releases/download/v0.1.3/reviewquest.vsix
+wget -O reviewquest.vsix https://github.com/naibaf7/ReviewQuest/releases/download/v0.1.4/reviewquest.vsix
 grok-build --install-extension reviewquest.vsix --force     # or: code --install-extension reviewquest.vsix --force
 ```
 
@@ -62,6 +62,8 @@ You choose between the changes since your main branch, the latest commit, the wh
 ### Draft comments
 
 A comment goes on the line named above the comment box. Click or select lines of the current chunk in the editor to move it. For removed lines, switch to the diff and select them on the left, which needs two columns. Comments on removed lines appear where those lines used to be.
+
+Until you post the review, you can edit and delete drafts in the panel and in the editor, with the pencil and the trash can on the draft.
 
 **Write it for me** words a comment from your notes and the discussion. On the finish page, **Draft comments from findings** turns the bugs and risks the agent marked into drafts for you to check. It covers the quests the agent has looked into so far, which are the ones you opened and usually the next one.
 
