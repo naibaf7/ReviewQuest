@@ -4,9 +4,21 @@ Notable changes to ReviewQuest. The format follows [Keep a Changelog](https://ke
 
 Version numbers are `major.minor.patch`. Even minor versions, such as 0.2, are releases. Odd ones, such as 0.1, are pre-releases.
 
+## [0.1.3] - 2026-12-28
+
+A pre-release.
+
+### Added
+
+- An icon for the extension marketplaces and the Extensions view.
+
+### Changed
+
+- The README links to the VS Code Marketplace and Open VSX.
+
 ## [0.1.2] - 2026-12-28
 
-A pre-release, on GitHub only.
+A pre-release.
 
 ### Added
 
@@ -23,7 +35,7 @@ A pre-release, on GitHub only.
 
 ## [0.1.1] - 2026-12-27
 
-A pre-release, on GitHub only.
+A pre-release.
 
 ### Added
 
@@ -38,7 +50,7 @@ A pre-release, on GitHub only.
 
 ## [0.1.0] - 2026-12-27
 
-The first version, as a pre-release. It is available on GitHub only, not yet in the extension marketplaces.
+The first version, as a pre-release.
 
 ### Added
 
@@ -53,6 +65,7 @@ The first version, as a pre-release. It is available on GitHub only, not yet in 
 - Token usage for each review.
 - Points for careful reviewing, which you can turn off.
 
+[0.1.3]: https://github.com/naibaf7/ReviewQuest/compare/v0.1.2...v0.1.3
 [0.1.2]: https://github.com/naibaf7/ReviewQuest/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/naibaf7/ReviewQuest/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/naibaf7/ReviewQuest/releases/tag/v0.1.0

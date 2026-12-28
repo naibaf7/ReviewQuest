@@ -1,6 +1,7 @@
 **
 !dist/extension.js
 !media/icon.svg
+!media/logo.png
 !media/*.js
 !media/*.css
 !README.md

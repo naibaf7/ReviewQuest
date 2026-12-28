@@ -2,9 +2,10 @@
   "name": "reviewquest",
   "displayName": "ReviewQuest",
   "description": "Guided, AI-assisted code review: big pull requests split into short quests, with Claude Code, Codex, GitHub Copilot, Antigravity, Grok Build, Cursor or your own endpoint.",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "private": true,
   "publisher": "Smartapes",
+  "icon": "media/logo.png",
   "license": "MIT",
   "repository": {
     "type": "git",

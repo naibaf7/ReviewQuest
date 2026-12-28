@@ -1,16 +1,24 @@
 # ReviewQuest
 
+**Get it from the [VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=Smartapes.reviewquest) or [Open VSX](https://open-vsx.org/extension/Smartapes/reviewquest).**
+
 Guided, AI-assisted code review inside VS Code and Grok Build, the editor formerly called Cursor. ReviewQuest reads a whole pull request, groups its changes into short quests, and walks you through them. The code opens in your normal editor, and the panel on the right explains it, points at what deserves a closer look, and lets you question the agent. Grok Build reserves the right side bar for its own agent, so there the panel opens as a tab to the right of your code.
 
 ![A chunk in the editor with its changes and a likely bug highlighted, a draft comment below the line, and the review panel on the right](docs/chunk.png)
 
 ## Install
 
-ReviewQuest is not in the extension marketplaces yet. Download the package from [GitHub](https://github.com/naibaf7/ReviewQuest/releases) and install it. The same package works in VS Code (1.106 or later) and in Grok Build.
+Search for **ReviewQuest** in the Extensions view and click **Install**. VS Code needs to be version 1.106 or later. From a terminal:
 
 ```sh
-wget -O reviewquest.vsix https://github.com/naibaf7/ReviewQuest/releases/download/v0.1.2/reviewquest.vsix
-code --install-extension reviewquest.vsix --force     # or: grok-build --install-extension reviewquest.vsix --force
+code --install-extension Smartapes.reviewquest
+```
+
+Grok Build gets its extensions from Open VSX. If ReviewQuest does not show up there, install the package from [GitHub](https://github.com/naibaf7/ReviewQuest/releases), which works in both editors:
+
+```sh
+wget -O reviewquest.vsix https://github.com/naibaf7/ReviewQuest/releases/download/v0.1.3/reviewquest.vsix
+grok-build --install-extension reviewquest.vsix --force     # or: code --install-extension reviewquest.vsix --force
 ```
 
 To build the package yourself, with Node.js 22 or later, run `npm install` and `npm run package` in a clone of this repository. That writes `reviewquest.vsix`, which you install the same way.
