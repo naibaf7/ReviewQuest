@@ -32,6 +32,24 @@ export function tryJson(text: string): unknown {
   }
 }
 
+/**
+ * Some models escape characters twice in JSON, so "\\u2014" is left where a dash should be. Code in backticks stays as it
+ * is, and so do plain ASCII and invisible characters: whoever writes those as an escape means the escape.
+ */
+export function unescaped<T>(value: T): T {
+  if (Array.isArray(value)) return value.map(unescaped) as T;
+  if (typeof value === 'object' && value) return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, unescaped(v)])) as T;
+  if (typeof value !== 'string' || !value.includes('\\u')) return value;
+  return value
+    .split(/(`+[^`]*`+)/)
+    .map((t, i) => (i % 2 ? t : t.replace(/(?<!\\)(?:\\u[0-9a-f]{4})+/gi, decode)))
+    .join('') as T;
+}
+const decode = (escapes: string) =>
+  [...(JSON.parse(`"${escapes}"`) as string)]
+    .map((c) => (/[^\x00-\x7f]/.test(c) && /[\p{L}\p{M}\p{N}\p{P}\p{S}]/u.test(c) ? c : c.split('').map((u) => `\\u${u.charCodeAt(0).toString(16).padStart(4, '0')}`).join('')))
+    .join('');
+
 /** Whether a value has what the top level of a schema asks for. Servers that do not enforce schemas leave things out. */
 function fits(value: unknown, schema: object): boolean {
   const { required = [], properties = {} } = schema as { required?: string[]; properties?: Record<string, { type?: string }> };

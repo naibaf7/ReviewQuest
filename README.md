@@ -17,7 +17,7 @@ code --install-extension Smartapes.reviewquest
 Grok Build gets its extensions from Open VSX. If ReviewQuest does not show up there, install the package from [GitHub](https://github.com/naibaf7/ReviewQuest/releases), which works in both editors:
 
 ```sh
-wget -O reviewquest.vsix https://github.com/naibaf7/ReviewQuest/releases/download/v0.1.4/reviewquest.vsix
+wget -O reviewquest.vsix https://github.com/naibaf7/ReviewQuest/releases/download/v0.1.5/reviewquest.vsix
 grok-build --install-extension reviewquest.vsix --force     # or: code --install-extension reviewquest.vsix --force
 ```
 

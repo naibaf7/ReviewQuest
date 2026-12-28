@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import { unescaped } from './agents/json';
 import { AgentError, fixFor, type Agent, type RunRequest, type RunResult } from './agents/types';
 import { carryOver, chunkName, findLine, range, stats } from './diff';
 import { award, type GameEvent, type Profile, type Reward } from './game';
@@ -265,14 +266,14 @@ export class ReviewSession {
       try {
         const res = await this.exclusive(forks ? undefined : resume, () => agent.run({ ...base, ...track(resume), prompt: prompt(false), resume, fork: forks }));
         await this.mustBeHere();
-        return res;
+        return { ...res, json: unescaped(res.json) };
       } catch (e) {
         if (!(e instanceof AgentError) || e.code !== 'session-missing') throw e;
       }
     }
     const res = await agent.run({ ...base, ...track(), prompt: prompt(true) });
     await this.mustBeHere();
-    return res;
+    return { ...res, json: unescaped(res.json) };
   }
   /** Checked on both sides of a run, so an answer about another branch's files is never kept. */
   private async mustBeHere() {

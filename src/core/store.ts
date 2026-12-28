@@ -1,6 +1,7 @@
 import * as fs from 'node:fs/promises';
 import * as os from 'node:os';
 import * as path from 'node:path';
+import { unescaped } from './agents/json';
 import { newProfile, type Profile } from './game';
 import type { ReviewState } from './types';
 
@@ -55,7 +56,9 @@ export class ReviewStore {
   }
   async load(key: string): Promise<ReviewState | undefined> {
     const s = await readJson<ReviewState>(this.file(key));
-    return s?.version === 1 && s.key === key ? s : undefined;
+    if (s?.version !== 1 || s.key !== key) return undefined;
+    // Up to 0.1.4, answers were saved with characters that the agent had escaped twice.
+    return { ...s, plan: unescaped(s.plan), details: unescaped(s.details), drafts: unescaped(s.drafts) };
   }
   /** Unfinished reviews, most recent first. */
   async list(): Promise<SavedReview[]> {

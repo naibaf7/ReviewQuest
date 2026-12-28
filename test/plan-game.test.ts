@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { award, currentStreak, levelOf, newProfile, readingTime } from '../src/core/game';
-import { extractJson } from '../src/core/agents/json';
+import { extractJson, unescaped } from '../src/core/agents/json';
 import { normaliseDetail, normalisePlan } from '../src/core/plan';
 import type { Chunk } from '../src/core/types';
 
@@ -83,4 +83,10 @@ test('levels never go backwards and streaks survive weekends', () => {
 test('JSON is found inside prose and fences', () => {
   assert.deepEqual(extractJson('Sure {not json}\n```json\n{"a":"}{","b":{"c":1}}\n``` done'), { a: '}{', b: { c: 1 } });
   assert.throws(() => extractJson('nothing {"a":'));
+});
+
+test('characters the agent escaped twice are put right, but code and deliberate escapes are left alone', () => {
+  const reply = extractJson(String.raw`{"note":"Slow \\u2014 O(n\\u00b2)","list":["a \\u2192 b","\\ud83d\\ude80"],"n":1,"none":null}`);
+  assert.deepEqual(unescaped(reply), { note: 'Slow — O(n²)', list: ['a → b', '🚀'], n: 1, none: null });
+  for (const kept of [String.raw`matches ${'`'}\u2014${'`'} only`, String.raw`strips \u200b, \u0000 and \u003c`, String.raw`written as \\u2014`, String.raw`C:\users, \u12`, String.raw`half a pair \ud83d`]) assert.equal(unescaped(kept), kept);
 });

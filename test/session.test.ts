@@ -399,3 +399,25 @@ test('findings become drafts once, and not where the reviewer is happy', async (
   assert.equal(s.state.drafts.length, 1);
   assert.equal(s.view().finish.findings, 0);
 });
+
+test('characters the agent escaped twice are put right in new answers and in saved reviews', async () => {
+  const { agent, store, make } = await setup();
+  const run = agent.run.bind(agent);
+  agent.run = async (req) => {
+    const res = await run(req);
+    return { ...res, json: res.json && JSON.parse(JSON.stringify(res.json).replace('"briefing":"b"', String.raw`"briefing":"a \\u2014 b"`)) };
+  };
+  const s = make();
+  await s.plan();
+  s.openQuest('q1');
+  await until(() => s.state.details.q1);
+  assert.equal(s.state.details.q1.briefing, 'a — b');
+
+  s.state.details.q1.briefing = String.raw`old \u2014 one`;
+  await s.addDraft({ path: 'a.ts', side: 'RIGHT', line: 30, body: String.raw`x \u2192 y` });
+  await store.flush();
+  const again = (await store.load('k'))!;
+  assert.equal(again.details.q1.briefing, 'old — one');
+  assert.equal(again.drafts[0].body, 'x → y');
+  assert.deepEqual(again.chunks, JSON.parse(JSON.stringify(s.state.chunks)));
+});
