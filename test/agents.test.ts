@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import { ClaudeAgent } from '../src/core/agents/claude';
 import { GrokAgent, parseModels } from '../src/core/agents/grok';
 import { cmdQuote } from '../src/core/agents/process';
-import { validModel } from '../src/core/agents/effort';
+import { cheapModel, validModel } from '../src/core/agents/effort';
 import { AgentError } from '../src/core/agents/types';
 import { addUsage, newUsage, type RunUsage } from '../src/core/usage';
 import { tmp } from './helpers';
@@ -181,4 +181,12 @@ test('the cost of a session is not counted again when it is resumed or forked', 
   assert.equal(m.runs, 4);
   assert.equal(m.costUsd!.toFixed(2), '1.85');
   assert.equal(log.unreported, 1);
+});
+
+test('only a cheap model that the agent offers is suggested', () => {
+  const pick = (...ids: string[]) => cheapModel(ids.map((id) => ({ id, label: id })));
+  assert.equal(pick('meta/muse-ember', 'openai/gpt-6-luna', 'meta/muse-ember-1.1', 'meta/muse-ember-1.1:batch'), 'meta/muse-ember-1.1');
+  assert.equal(pick('gpt-5.6-luna', 'gpt-6-luna', 'gpt-6-luna-pro', 'gpt-6.2-sol', 'claude-haiku-5.5'), 'gpt-6-luna');
+  assert.equal(cheapModel([{ id: 'opus', label: 'Opus' }, { id: 'haiku', label: 'Haiku (latest, fastest)' }]), 'Haiku');
+  assert.equal(pick('', 'grok-4.7', 'llama3'), undefined);
 });

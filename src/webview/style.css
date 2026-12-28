@@ -163,6 +163,7 @@ footer .on-flag { background: none; color: var(--warn); border-color: var(--warn
 .meter span { display: block; height: 100%; background: var(--vscode-progressBar-background, var(--info)); transition: width 0.4s ease-out; }
 .field { display: grid; grid-template-columns: 6.5em minmax(0, 1fr); align-items: center; gap: 8px; margin-bottom: 6px; }
 .field + .wide { margin-top: 12px; }
+.tip { margin: 2px 0 12px; }
 select:disabled { opacity: 0.55; }
 select { width: 100%; font: inherit; padding: 4px 6px; color: var(--vscode-dropdown-foreground); background: var(--vscode-dropdown-background); border: 1px solid var(--vscode-dropdown-border, var(--line)); border-radius: 3px; }
 .check { display: flex; align-items: center; gap: 8px; margin: 10px 0; }

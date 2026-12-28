@@ -2,6 +2,7 @@ import { render } from 'preact';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import { fixLabel } from '../core/agents/backends';
+import { cheapModel } from '../core/agents/effort';
 import type { FromLauncher, LauncherView } from '../core/view';
 import { ago, tokens } from './format';
 import './style.css';
@@ -30,6 +31,7 @@ function AgentFields({ v }: { v: LauncherView }) {
   const name = v.agents.find((a) => a.id === v.agent)!;
   const models: [string, string][] = v.models.map((m) => [m.id, m.label]);
   const endpoint = v.agent === 'openai';
+  const cheap = cheapModel(v.models);
   if (!models.some(([id]) => id === '')) models.unshift(['', endpoint ? 'Choose a model…' : 'Default']);
   if (!models.some(([id]) => id === v.model)) models.push([v.model, v.model]);
   return (
@@ -38,6 +40,7 @@ function AgentFields({ v }: { v: LauncherView }) {
       <Select id="model" label="Model" value={v.model} options={[...models, [OTHER, 'Other…']]} onChange={(x) => (x === OTHER ? run('typeModel')() : set('model', x))} />
       {v.contextWindow && <p class="muted hint">{tokens(v.contextWindow)} token context</p>}
       <Select id="effort" label="Effort" value={v.effort} options={[['', 'Default'], ...v.efforts.map((e): [string, string] => [e.id, e.label])]} onChange={(x) => set('effort', x)} />
+      <p class="muted tip">Reviews can use many tokens. A small, cheap model{cheap && ` such as ${cheap}`} with low effort is usually enough.</p>
       {endpoint && name.found && load.state !== 'error' && <button class="link" onClick={run('install')}>Change address or key</button>}
       {load.state === 'loading' && <p class="muted" role="status">Loading {name.label} models…</p>}
       {load.state === 'error' && (

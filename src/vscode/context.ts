@@ -7,7 +7,7 @@ import { CodexAgent } from '../core/agents/codex';
 import { CopilotAgent } from '../core/agents/copilot';
 import { CursorAgent } from '../core/agents/cursor';
 import { discover } from '../core/agents/discover';
-import { EFFORT_LABEL, EFFORTS, validModel } from '../core/agents/effort';
+import { cheapModel, EFFORT_LABEL, EFFORTS, validModel } from '../core/agents/effort';
 import { GrokAgent } from '../core/agents/grok';
 import { cleanUrl, EndpointAgent } from '../core/agents/openai';
 import { AgentError, type Agent, type CliOptions, type ModelInfo } from '../core/agents/types';
@@ -157,10 +157,11 @@ export class Agents {
         return id === 'openai' ? [] : [{ id: '', label: 'Default' }];
       }
     });
+    const cheap = cheapModel(models);
     const mark = (value: string, current: string) => [value, value === current ? 'current' : ''].filter(Boolean).join(' · ');
     const picked = await vscode.window.showQuickPick(
       [...models.map((m) => ({ label: m.label, description: mark(m.id, this.model(id)), id: m.id as string | undefined })), { label: 'Enter a model name…', description: '', id: undefined }],
-      { title: `${chosen.label} model`, matchOnDescription: true },
+      { title: `${chosen.label} model`, placeHolder: `A small, cheap model${cheap ? ` such as ${cheap}` : ''} is usually enough. Reviews can use many tokens.`, matchOnDescription: true },
     );
     if (!picked) return;
     const model = picked.id ?? (await this.typeModel(id));
@@ -169,7 +170,7 @@ export class Agents {
     await this.setModel(model, id);
     const effort = await vscode.window.showQuickPick(
       ['', ...this.efforts(id, model)].map((e) => ({ label: EFFORT_LABEL[e], description: e === this.effort(id) ? 'current' : '', id: e })),
-      { title: `${chosen.label} effort`, placeHolder: 'How hard the model should think. Higher is slower.' },
+      { title: `${chosen.label} effort`, placeHolder: 'How hard the model should think. Low is usually enough; higher is slower and uses more tokens.' },
     );
     if (effort) await setConfig(`${id}.effort`, effort.id);
   }

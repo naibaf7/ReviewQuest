@@ -17,7 +17,7 @@ code --install-extension Smartapes.reviewquest
 Grok Build gets its extensions from Open VSX. If ReviewQuest does not show up there, install the package from [GitHub](https://github.com/naibaf7/ReviewQuest/releases), which works in both editors:
 
 ```sh
-wget -O reviewquest.vsix https://github.com/naibaf7/ReviewQuest/releases/download/v0.1.5/reviewquest.vsix
+wget -O reviewquest.vsix https://github.com/naibaf7/ReviewQuest/releases/download/v0.1.6/reviewquest.vsix
 grok-build --install-extension reviewquest.vsix --force     # or: code --install-extension reviewquest.vsix --force
 ```
 
@@ -44,7 +44,7 @@ If you are not logged in to the agent yet, run **ReviewQuest: Log In to the Agen
 
 ## Review a pull request
 
-1. Click the ReviewQuest icon in the activity bar on the left. Choose the agent, model and effort, then review the branch you have checked out or pick a PR from a list.
+1. Click the ReviewQuest icon in the activity bar on the left. Choose the agent, model and effort, then review the branch you have checked out or pick a PR from a list. A small, cheap model with low effort is usually enough, see [Token usage](#token-usage).
 2. Read the intent and overview, then start the first quest. Each quest is a handful of chunks that belong together.
 3. Go through the chunks. The panel explains each one, marks spots that deserve a closer look, and has a chat with the agent. Mark the chunk **Looks good** or **Flag** it.
 4. Click **Finish review**, add a summary and a verdict, and post everything to GitHub as one review, with each comment on its own line. Nothing is posted before you confirm.
@@ -121,6 +121,18 @@ These are only in the editor's settings:
 | `reviewquest.diffBudget` | Most characters of diff sent to the agent at once, 400,000 by default. Longer diffs are shortened, and the agent opens files as needed. |
 
 ## Token usage
+
+**Use a small, cheap model with low effort.** A review can use a lot of tokens, because the agent reads the whole diff, prepares every quest you open and answers your questions. Explaining changes and pointing at risky spots rarely needs a frontier model. **Default** uses whatever the agent's CLI is set to, which may be its largest model. For a tricky quest, you can switch to a stronger model in the middle of the review.
+
+These are good choices. Prices are API list prices in US dollars per million tokens, as of December 2026:
+
+| Model | Input | Cached input | Output | Available in |
+| --- | --- | --- | --- | --- |
+| Muse Ember 1.1 | $0.07 | $0.002 | $0.35 | Your own endpoint, for example OpenRouter (`meta/muse-ember-1.1`), and Grok Build, which lists it as free |
+| GPT-6 Luna | $0.10 | $0.01 | $0.50 | Codex, Copilot, Grok Build |
+| Claude Haiku 5.5 | $0.10 | $0.01 | $0.50 | Claude Code (`haiku`), Copilot, Grok Build |
+
+Muse Ember is cheap enough to use with **Max** effort. Claude Haiku 5.5 costs five times as much for prompts over 100,000 tokens, and GPT-6 Luna costs more above 272,000. For very large reviews, a lower `reviewquest.diffBudget` helps to stay below that. Which models you get, and how they count towards a subscription, depends on your plan.
 
 The top of the panel shows what the review has used so far, across all rounds. Open it for the split per model.
 

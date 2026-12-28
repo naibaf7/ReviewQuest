@@ -4,6 +4,14 @@ Notable changes to ReviewQuest. The format follows [Keep a Changelog](https://ke
 
 Version numbers are `major.minor.patch`. Even minor versions, such as 0.2, are releases. Odd ones, such as 0.1, are pre-releases.
 
+## [0.1.6] - 2026-12-28
+
+A pre-release.
+
+### Changed
+
+- The panel, the model and effort pickers and the README recommend a small, cheap model with low effort, because reviews can use many tokens. The README lists good choices with their prices.
+
 ## [0.1.5] - 2026-12-28
 
 A pre-release.
@@ -81,6 +89,7 @@ The first version, as a pre-release.
 - Token usage for each review.
 - Points for careful reviewing, which you can turn off.
 
+[0.1.6]: https://github.com/naibaf7/ReviewQuest/compare/v0.1.5...v0.1.6
 [0.1.5]: https://github.com/naibaf7/ReviewQuest/compare/v0.1.4...v0.1.5
 [0.1.4]: https://github.com/naibaf7/ReviewQuest/compare/v0.1.3...v0.1.4
 [0.1.3]: https://github.com/naibaf7/ReviewQuest/compare/v0.1.2...v0.1.3
