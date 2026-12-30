@@ -1,0 +1,80 @@
+# Publishes a release to the VS Code Marketplace and Open VSX.
+#
+# Both trust this repository and this file name (trusted publishing), so there are no tokens to store.
+# After renaming this file, register the new name with both.
+name: Publish
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing release tag to publish, such as v0.1.7
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ inputs.tag || github.event.release.tag_name }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: refs/tags/${{ env.TAG }}
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Check that the tag matches the version in package.json
+        run: |
+          version="v$(node -p 'require("./package.json").version')"
+          if [ "$version" != "$TAG" ]; then
+            echo "::error::The tag is $TAG, but package.json says $version."
+            exit 1
+          fi
+      - run: npm ci
+      - run: npm test
+      - run: npm run package
+      - uses: actions/upload-artifact@v7
+        with:
+          name: vsix
+          path: reviewquest.vsix
+          if-no-files-found: error
+
+  # One job per registry, so that one can be re-run when it fails without the other.
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - registry: VS Code Marketplace
+            command: npx --no-install vsce publish --oidc --skip-duplicate --packagePath reviewquest.vsix
+          - registry: Open VSX
+            command: npx --no-install ovsx publish reviewquest.vsix --trusted-publishing --skip-duplicate
+    name: ${{ matrix.registry }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # The publishing tools come from the workflow's own commit, because older tags may lack them.
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts
+      - uses: actions/download-artifact@v8
+        with:
+          name: vsix
+      - run: ${{ matrix.command }}
